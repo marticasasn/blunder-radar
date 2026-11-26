@@ -1,0 +1,9 @@
+data/raw
+data/raw/
+data/processed/moves.parquet
+data/processed/*.json
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/

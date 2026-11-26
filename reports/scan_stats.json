@@ -1,0 +1,62 @@
+{
+ "year": 2025,
+ "month": 9,
+ "files_scanned": [
+  0,
+  12,
+  24,
+  37,
+  49,
+  61
+ ],
+ "games_scanned_all_speeds": 2288878,
+ "selected_games": 150000,
+ "speed_event_label_mismatches_blitz_rapid": 0,
+ "coverage_by_speed": {
+  "blitz": {
+   "games": 1077211,
+   "with_eval": 96257,
+   "with_clk": 1067956,
+   "with_both": 96257,
+   "eval_pct": 8.94,
+   "clk_pct": 99.14,
+   "both_pct": 8.94
+  },
+  "bullet": {
+   "games": 838063,
+   "with_eval": 44145,
+   "with_clk": 832968,
+   "with_both": 44145,
+   "eval_pct": 5.27,
+   "clk_pct": 99.39,
+   "both_pct": 5.27
+  },
+  "classical": {
+   "games": 13852,
+   "with_eval": 4588,
+   "with_clk": 13565,
+   "with_both": 4588,
+   "eval_pct": 33.12,
+   "clk_pct": 97.93,
+   "both_pct": 33.12
+  },
+  "rapid": {
+   "games": 341332,
+   "with_eval": 59776,
+   "with_clk": 337209,
+   "with_both": 59776,
+   "eval_pct": 17.51,
+   "clk_pct": 98.79,
+   "both_pct": 17.51
+  },
+  "ultrabullet": {
+   "games": 18420,
+   "with_eval": 1186,
+   "with_clk": 18254,
+   "with_both": 1186,
+   "eval_pct": 6.44,
+   "clk_pct": 99.1,
+   "both_pct": 6.44
+  }
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "games_parsed": 150000,
+ "games_dropped_unparseable": 0,
+ "plies": 10066165,
+ "plies_skipped_missing_eval_or_clock": 44743,
+ "rows": 10021422,
+ "sample_games": 336,
+ "parse_seconds": 2929,
+ "total_seconds": 3727
+}
