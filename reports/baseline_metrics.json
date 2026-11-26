@@ -1,0 +1,327 @@
+{
+ "split_threshold_utc_epoch": 1758742705.0,
+ "split_threshold_utc": "2025-09-24 19:38:25",
+ "train_moves_used": 2399446,
+ "test_moves": 2004919,
+ "train_games": 119979,
+ "test_games": 30002,
+ "train_blunder_rate": 0.042510646207499565,
+ "test_blunder_rate": 0.042928916330285664,
+ "models": {
+  "a_rating_clock_timecontrol": {
+   "features": [
+    "player_rating",
+    "opponent_rating",
+    "rating_diff",
+    "clock_start",
+    "log_clock_start",
+    "opponent_clock",
+    "clock_ratio",
+    "clock_diff",
+    "base_seconds",
+    "increment",
+    "speed"
+   ],
+   "average_precision": 0.05975836785221987,
+   "roc_auc": 0.6230310972521308,
+   "by_speed": {
+    "blitz": {
+     "n": 1232771,
+     "average_precision": 0.06058723347250154,
+     "roc_auc": 0.6299406611108734
+    },
+    "rapid": {
+     "n": 772148,
+     "average_precision": 0.05848071678560017,
+     "roc_auc": 0.6128274373732255
+    }
+   },
+   "calibration_by_speed_decile": [
+    {
+     "speed": "blitz",
+     "n": 123278,
+     "mean_pred": 0.2805,
+     "observed_rate": 0.0091
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.3457,
+     "observed_rate": 0.0198
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.3867,
+     "observed_rate": 0.0282
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.4215,
+     "observed_rate": 0.0347
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.4532,
+     "observed_rate": 0.0416
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.4847,
+     "observed_rate": 0.0483
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.5177,
+     "observed_rate": 0.0533
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.5548,
+     "observed_rate": 0.0592
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.6012,
+     "observed_rate": 0.0646
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.677,
+     "observed_rate": 0.0663
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.3323,
+     "observed_rate": 0.0119
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.3866,
+     "observed_rate": 0.0238
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.421,
+     "observed_rate": 0.032
+    },
+    {
+     "speed": "rapid",
+     "n": 77214,
+     "mean_pred": 0.4502,
+     "observed_rate": 0.0375
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.4768,
+     "observed_rate": 0.0428
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.5031,
+     "observed_rate": 0.0481
+    },
+    {
+     "speed": "rapid",
+     "n": 77214,
+     "mean_pred": 0.5304,
+     "observed_rate": 0.0538
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.5606,
+     "observed_rate": 0.0581
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.5982,
+     "observed_rate": 0.0647
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.6661,
+     "observed_rate": 0.0632
+    }
+   ],
+   "note": "class_weight=balanced -> probabilities are inflated vs the true base rate; compare ranking (AP/AUC) and the shape of the calibration."
+  },
+  "b_plus_board_eval": {
+   "features": [
+    "player_rating",
+    "opponent_rating",
+    "rating_diff",
+    "clock_start",
+    "log_clock_start",
+    "opponent_clock",
+    "clock_ratio",
+    "clock_diff",
+    "base_seconds",
+    "increment",
+    "move_number",
+    "material_balance",
+    "total_material",
+    "n_legal_moves",
+    "in_check",
+    "n_captures_available",
+    "king_exposure",
+    "eval_start",
+    "win_chance_start",
+    "speed",
+    "phase"
+   ],
+   "average_precision": 0.10462302706719172,
+   "roc_auc": 0.7405180365276138,
+   "by_speed": {
+    "blitz": {
+     "n": 1232771,
+     "average_precision": 0.10562626172311018,
+     "roc_auc": 0.7442303265217725
+    },
+    "rapid": {
+     "n": 772148,
+     "average_precision": 0.10313408055603906,
+     "roc_auc": 0.734684321592404
+    }
+   },
+   "calibration_by_speed_decile": [
+    {
+     "speed": "blitz",
+     "n": 123278,
+     "mean_pred": 0.1342,
+     "observed_rate": 0.0022
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.1949,
+     "observed_rate": 0.0065
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.2444,
+     "observed_rate": 0.0117
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.2956,
+     "observed_rate": 0.0196
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.3517,
+     "observed_rate": 0.0278
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.4149,
+     "observed_rate": 0.0386
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.4868,
+     "observed_rate": 0.0513
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.5689,
+     "observed_rate": 0.065
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.6634,
+     "observed_rate": 0.0835
+    },
+    {
+     "speed": "blitz",
+     "n": 123277,
+     "mean_pred": 0.7884,
+     "observed_rate": 0.1187
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.153,
+     "observed_rate": 0.0036
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.2153,
+     "observed_rate": 0.0078
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.2647,
+     "observed_rate": 0.013
+    },
+    {
+     "speed": "rapid",
+     "n": 77214,
+     "mean_pred": 0.3151,
+     "observed_rate": 0.0203
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.3708,
+     "observed_rate": 0.03
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.4334,
+     "observed_rate": 0.0419
+    },
+    {
+     "speed": "rapid",
+     "n": 77214,
+     "mean_pred": 0.5036,
+     "observed_rate": 0.0524
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.5837,
+     "observed_rate": 0.0662
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.6751,
+     "observed_rate": 0.0829
+    },
+    {
+     "speed": "rapid",
+     "n": 77215,
+     "mean_pred": 0.7931,
+     "observed_rate": 0.1181
+    }
+   ],
+   "note": "class_weight=balanced -> probabilities are inflated vs the true base rate; compare ranking (AP/AUC) and the shape of the calibration."
+  }
+ },
+ "seconds": 132
+}

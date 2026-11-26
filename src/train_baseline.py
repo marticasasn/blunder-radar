@@ -31,6 +31,7 @@ def load(path, where, limit_rows=None):
     df = con.execute(q).df()
     for c in df.columns:
         if df[c].dtype == "float64": df[c] = df[c].astype("float32")
+    df["clock_ratio"] = df["clock_ratio"].fillna(1.0)   # null only for increment-only controls (base 0)
     df["in_check"] = df["in_check"].astype("int8")
     df["log_clock_start"] = np.log1p(df["clock_start"]).astype("float32")
     return df
