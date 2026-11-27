@@ -8,13 +8,13 @@ time left, rating, time control, game phase, material and board features.
 ## Layout
 
 ```
-src/            data pipeline, aggregates, baseline model (app/ and .streamlit/ belong to the Streamlit app)
+src/            data pipeline, aggregates, baseline and LightGBM models, robustness, SHAP (app/ and .streamlit/ belong to the Streamlit app)
 data/raw/       selection of games (gitignored; on the server a symlink to a big volume)
 data/processed/ moves.parquet (gitignored, ~10M rows) and sample_games.parquet (committed, ~300 full games)
 notebooks/      01_eda.ipynb (executed)
-reports/        figures/, baseline_metrics.json, SUMMARY.md
+reports/        figures/, baseline_metrics.json, model_metrics.json, robustness_model.json, shap_sample.parquet, SUMMARY.md
 tableau/        CSV extracts for Tableau (see tableau/README.md)
-models/         baseline logistic regressions (joblib)
+models/         baseline logistic regressions (joblib), lgbm_a/b.txt, calibrators, model_card.json
 ```
 
 ## Run the pipeline
@@ -25,6 +25,10 @@ python src/build_dataset.py                 # scan + parse -> data/raw/selection
 python -m pytest -q tests                   # unit tests
 python src/make_tableau.py                  # tableau/ extracts
 python src/train_baseline.py                # models/ + reports/baseline_metrics.json
+python src/train_lgbm.py                    # LightGBM + isotonic calibration -> models/, reports/model_metrics.json (~25 min)
+python src/robustness.py                    # 20-80% robustness + clock x phase -> tableau/, reports/figures/
+python src/explain.py                       # SHAP on 20k test moves -> reports/shap_sample.parquet, figures
+python src/score_sample.py                  # data/processed/sample_games_scored.parquet + models/model_card.json
 ```
 
 Source: Hugging Face dataset `Lichess/standard-chess-games`, queried with DuckDB over HTTPS (no month is downloaded:
