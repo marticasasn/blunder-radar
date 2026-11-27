@@ -21,3 +21,9 @@ clock_diff, move_number, phase, material_balance (mover minus opponent, pawns=1 
 n_legal_moves, in_check, n_captures_available, king_exposure (opponent-attacked squares in the 3x3 zone around the
 mover's king), eval_start (pawns, mover's view, capped at +-10), win_chance_start, target_blunder (1 = the move dropped
 the mover's win chance by >= 0.20). Sampled moves are independent draws, so several can come from the same game.
+
+Robustness files (model/target-saturation checks; `subset` = `all` or `balanced_0.2_0.8`, i.e. win_chance_start between 0.2 and 0.8):
+
+* `robustness_rates.csv`: `subset`, `dimension` (eval_side / clock_bucket / phase), `group`, count, blunders, rate, Wilson 95% CI. `eval_side` uses win_chance_start bins (lost <20%, worse 20-40%, balanced 40-60%, better 60-80%, winning >80%).
+* `clock_by_phase.csv`: clock bucket x phase, `rate`, `wilson_low/high` (moves independent) and `boot_game_low/high` (95% bootstrap over whole games, 500 resamples, seed 42). Cells with few moves (opening under 1 min) are not reliable.
+* `clock_effect_by_phase.csv`: per phase, rate with clock < 30s vs >= 2 min, ratio and difference (points) with game-bootstrap CIs.

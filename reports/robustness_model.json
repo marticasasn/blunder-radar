@@ -1,0 +1,112 @@
+{
+ "test_moves": 2004919,
+ "balanced_moves": 1351601,
+ "base_rate_all": 0.042928916330285664,
+ "base_rate_balanced": 0.048640834092309786,
+ "models": {
+  "a_rating_clock_timecontrol": {
+   "baseline_logistic": {
+    "all": {
+     "average_precision": 0.05975836811410407,
+     "roc_auc": 0.6230310973732303
+    },
+    "balanced_0.2_0.8": {
+     "average_precision": 0.10174242417829327,
+     "roc_auc": 0.6995826819108035
+    },
+    "balanced_opening": {
+     "n": 577306,
+     "average_precision": 0.054292998540557816,
+     "roc_auc": 0.7327390450267462
+    },
+    "balanced_middlegame": {
+     "n": 594322,
+     "average_precision": 0.12311502979382702,
+     "roc_auc": 0.6557163993238395
+    },
+    "balanced_endgame": {
+     "n": 179973,
+     "average_precision": 0.09942098865963986,
+     "roc_auc": 0.6035092007844214
+    }
+   },
+   "lightgbm": {
+    "all": {
+     "average_precision": 0.06875341029823519,
+     "roc_auc": 0.6572380070134468
+    },
+    "balanced_0.2_0.8": {
+     "average_precision": 0.1002970557299763,
+     "roc_auc": 0.7284436957777762
+    },
+    "balanced_opening": {
+     "n": 577306,
+     "average_precision": 0.0710823336873329,
+     "roc_auc": 0.8122304791128621
+    },
+    "balanced_middlegame": {
+     "n": 594322,
+     "average_precision": 0.11341726213129251,
+     "roc_auc": 0.643281435649735
+    },
+    "balanced_endgame": {
+     "n": 179973,
+     "average_precision": 0.09501988254885833,
+     "roc_auc": 0.5966709227376525
+    }
+   }
+  },
+  "b_plus_board_eval": {
+   "baseline_logistic": {
+    "all": {
+     "average_precision": 0.1046230293400541,
+     "roc_auc": 0.7405180449803563
+    },
+    "balanced_0.2_0.8": {
+     "average_precision": 0.1358793720267943,
+     "roc_auc": 0.7583179929246245
+    },
+    "balanced_opening": {
+     "n": 577306,
+     "average_precision": 0.08826622717230873,
+     "roc_auc": 0.7997638280632569
+    },
+    "balanced_middlegame": {
+     "n": 594322,
+     "average_precision": 0.15140976812776952,
+     "roc_auc": 0.6960305169228939
+    },
+    "balanced_endgame": {
+     "n": 179973,
+     "average_precision": 0.12424454734282597,
+     "roc_auc": 0.654114526758476
+    }
+   },
+   "lightgbm": {
+    "all": {
+     "average_precision": 0.19281975121755324,
+     "roc_auc": 0.8461761426611335
+    },
+    "balanced_0.2_0.8": {
+     "average_precision": 0.19315258190260673,
+     "roc_auc": 0.8221069138835422
+    },
+    "balanced_opening": {
+     "n": 577306,
+     "average_precision": 0.12529919846319154,
+     "roc_auc": 0.8713816799988374
+    },
+    "balanced_middlegame": {
+     "n": 594322,
+     "average_precision": 0.2029921781409371,
+     "roc_auc": 0.761777804789222
+    },
+    "balanced_endgame": {
+     "n": 179973,
+     "average_precision": 0.20932820246439632,
+     "roc_auc": 0.7663520794801183
+    }
+   }
+  }
+ }
+}
