@@ -63,7 +63,7 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
 
 
 def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, title: str | None = None,
-                   height: int | None = None) -> go.Figure:
+                   height: int | None = None, final_prob: float | None = None) -> go.Figure:
     """Horizontal SHAP waterfall in log-odds; red pushes the risk up, green pushes it down."""
     row = row.copy()
     top = row.head(max_features)
@@ -75,6 +75,8 @@ def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, 
         vals.append(float(rest.shap.sum()))
     final = base_value + float(row.shap.sum())
     p0, p1 = 1 / (1 + np.exp(-base_value)), 1 / (1 + np.exp(-final))
+    if final_prob is not None:   # e.g. a calibrated risk: label the end bar with what the risk card shows
+        p1 = float(final_prob)
     fig = go.Figure(go.Waterfall(
         orientation="h", y=labels + ["This move"], x=vals + [0], measure=["relative"] * len(vals) + ["total"],
         base=base_value, text=[f"{v:+.2f}" for v in vals] + [f"{p1:.1%}"], textposition="outside",

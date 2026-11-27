@@ -124,7 +124,7 @@ def render():
             st.markdown(B.risk_card(float(r.risk), base_rate, int(r.target_blunder), float(r.target_drop)),
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
-            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=8, height=430,
+            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=8, height=430, final_prob=float(r.risk),
                                              title="Why this risk? SHAP explanation (red raises it, green lowers it)"),
                             width="stretch", config=T.PLOTLY_CONFIG)
         else:

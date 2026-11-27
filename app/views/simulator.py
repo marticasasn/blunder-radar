@@ -85,7 +85,8 @@ def render():
 
     T.hero("Risk simulator", "Build a situation at the start of a turn and see how the radar reacts. Every input is "
            "something the player can see before moving: rating, clock, time control, phase, material and the engine eval.")
-    if getattr(model, "is_mock", False):
+    live = getattr(model, "fallback", model)   # the simulator needs a live model (stored scores only cover the sample)
+    if getattr(live, "is_mock", False):
         st.markdown('<div class="br-banner"><b>Preview model.</b> The simulator uses the placeholder additive model. '
                     'Shapes follow the EDA findings, but the numbers are not the trained model yet.</div>', unsafe_allow_html=True)
 
