@@ -1045,5 +1045,84 @@
   "numpy": "2.5.5",
   "pandas": "3.1.1"
  },
- "seconds": 1286
+ "seconds": 1286,
+ "baseline_file": {
+  "split_threshold_utc": "2025-09-24 19:38:25",
+  "train_moves_used": 2399446,
+  "train_games": 119979,
+  "test_moves": 2004919,
+  "test_games": 30002,
+  "train_blunder_rate": 0.042510646207499565,
+  "test_blunder_rate": 0.042928916330285664,
+  "models": {
+   "a_rating_clock_timecontrol": {
+    "features": [
+     "player_rating",
+     "opponent_rating",
+     "rating_diff",
+     "clock_start",
+     "log_clock_start",
+     "opponent_clock",
+     "clock_ratio",
+     "clock_diff",
+     "base_seconds",
+     "increment",
+     "speed"
+    ],
+    "average_precision": 0.05975836785221987,
+    "roc_auc": 0.6230310972521308,
+    "by_speed": {
+     "blitz": {
+      "n": 1232771,
+      "average_precision": 0.06058723347250154,
+      "roc_auc": 0.6299406611108734
+     },
+     "rapid": {
+      "n": 772148,
+      "average_precision": 0.05848071678560017,
+      "roc_auc": 0.6128274373732255
+     }
+    }
+   },
+   "b_plus_board_eval": {
+    "features": [
+     "player_rating",
+     "opponent_rating",
+     "rating_diff",
+     "clock_start",
+     "log_clock_start",
+     "opponent_clock",
+     "clock_ratio",
+     "clock_diff",
+     "base_seconds",
+     "increment",
+     "move_number",
+     "material_balance",
+     "total_material",
+     "n_legal_moves",
+     "in_check",
+     "n_captures_available",
+     "king_exposure",
+     "eval_start",
+     "win_chance_start",
+     "speed",
+     "phase"
+    ],
+    "average_precision": 0.10462302706719172,
+    "roc_auc": 0.7405180365276138,
+    "by_speed": {
+     "blitz": {
+      "n": 1232771,
+      "average_precision": 0.10562626172311018,
+      "roc_auc": 0.7442303265217725
+     },
+     "rapid": {
+      "n": 772148,
+      "average_precision": 0.10313408055603906,
+      "roc_auc": 0.734684321592404
+     }
+    }
+   }
+  }
+ }
 }

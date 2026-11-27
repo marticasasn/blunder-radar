@@ -25,7 +25,8 @@ python src/build_dataset.py                 # scan + parse -> data/raw/selection
 python -m pytest -q tests                   # unit tests
 python src/make_tableau.py                  # tableau/ extracts
 python src/train_baseline.py                # models/ + reports/baseline_metrics.json
-python src/train_lgbm.py                    # LightGBM + isotonic calibration -> models/, reports/model_metrics.json (~25 min)
+python src/train_lgbm.py                    # LightGBM + isotonic calibration -> models/, reports/lgbm_metrics.json (~25 min)
+python src/merge_metrics.py                 # baseline_metrics.json + lgbm_metrics.json -> reports/model_metrics.json (what the app reads; idempotent)
 python src/robustness.py                    # 20-80% robustness + clock x phase -> tableau/, reports/figures/
 python src/explain.py                       # SHAP on 20k test moves -> reports/shap_sample.parquet, figures
 python src/score_sample.py                  # data/processed/sample_games_scored.parquet + models/model_card.json

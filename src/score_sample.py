@@ -24,20 +24,6 @@ def score(df, booster, iso):
     return out, float(np.abs(contrib.sum(1) - raw).max())
 
 
-def add_to_baseline_metrics(m):
-    """The app's About page reads reports/baseline_metrics.json['models'] (key containing 'lgbm'): add the calibrated model (b)
-    in the same structure as the logistic entries. Existing entries and top-level keys are left untouched."""
-    p = os.path.join(ROOT, "reports", "baseline_metrics.json")
-    bm = json.load(open(p))
-    c = m["lightgbm_calibrated"]
-    bm["models"]["lgbm_b_plus_board_eval"] = {
-        "features": m["features"], "average_precision": c["average_precision"], "roc_auc": c["roc_auc"],
-        "by_speed": {s: {k: v[k] for k in ("n", "average_precision", "roc_auc")} for s, v in c["by_speed"].items()},
-        "calibration_by_speed_decile": m["calibration_by_speed_decile"]["lightgbm_calibrated"],
-        "note": "LightGBM, no class weights, isotonic-calibrated: probabilities are real probabilities. Full metrics in reports/model_metrics.json."}
-    json.dump(bm, open(p, "w"), indent=1)
-
-
 def main():
     mdir = os.path.join(ROOT, "models")
     booster = lgb.Booster(model_file=os.path.join(mdir, "lgbm_b.txt"))
@@ -73,7 +59,6 @@ def main():
             "versions": mm["versions"], "trained_utc_range_of_data": "2025-09 (single month)"}
     card["live_model"] = "src/live_model.py: LiveModel.load() (lgbm_b.txt + calibrator_b.joblib + this card's feature list)"
     json.dump(card, open(os.path.join(mdir, "model_card.json"), "w"), indent=1)
-    add_to_baseline_metrics(m)
 
 
 if __name__ == "__main__":

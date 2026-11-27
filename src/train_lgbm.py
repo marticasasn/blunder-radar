@@ -38,7 +38,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tune-rows", type=int, default=2_000_000)
     ap.add_argument("--train-rows", type=int, default=5_000_000, help="random subsample of train-period moves (RAM)")
-    ap.add_argument("--out-metrics", default=os.path.join(ROOT, "reports", "model_metrics.json"))
+    ap.add_argument("--out-metrics", default=os.path.join(ROOT, "reports", "lgbm_metrics.json"))
     ap.add_argument("--models", default=os.path.join(ROOT, "models"))
     ap.add_argument("--only", default=None, help="restrict to one feature set name (debug)")
     a = ap.parse_args()

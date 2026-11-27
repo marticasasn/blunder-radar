@@ -63,3 +63,49 @@ def test_scored_file_matches_app_readme_spec():
     sh = [c for c in d if c.startswith("shap_") and c != "shap_base_value"]
     assert np.abs(d.shap_base_value.iloc[:500] + d[sh].iloc[:500].sum(1) - raw).max() < 1e-6
     assert np.abs(m.predict(full.head(500)) - d.risk.iloc[:500]).max() < 1e-9
+
+
+def test_live_model_loads_from_path_with_spaces(tmp_path):
+    import shutil
+    d = tmp_path / "my models dir" / "sub folder"
+    d.mkdir(parents=True)
+    for f in ("lgbm_b.txt", "calibrator_b.joblib", "model_card.json"):
+        if not os.path.exists(os.path.join(ROOT, "models", f)): return
+        shutil.copy(os.path.join(ROOT, "models", f), d / f)
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    from live_model import LiveModel
+    m = LiveModel.load(str(d))
+    full = pd.read_parquet(os.path.join(ROOT, "data", "processed", "sample_games.parquet")).sort_values(["game_id", "ply"]).reset_index(drop=True)
+    x = full.sample(5, random_state=1)
+    sc = pd.read_parquet(os.path.join(ROOT, "data", "processed", "sample_games_scored.parquet"))
+    assert np.abs(m.predict(x) - sc.loc[x.index, "risk"].values).max() < 1e-9
+
+
+def test_merge_metrics_idempotent_and_structure():
+    import json, copy
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    from merge_metrics import merge
+    rep = os.path.join(ROOT, "reports")
+    b = json.load(open(os.path.join(rep, "baseline_metrics.json")))
+    g = json.load(open(os.path.join(rep, "lgbm_metrics.json")))
+    b0, g0 = copy.deepcopy(b), copy.deepcopy(g)
+    m1 = merge(b, g)
+    assert b == b0 and g == g0                          # inputs untouched
+    assert merge(b, g) == m1                            # same inputs, same output
+    assert merge(b, m1) == m1                           # re-merging an already merged file changes nothing
+    assert json.load(open(os.path.join(rep, "model_metrics.json"))) == m1   # committed file is up to date
+    for name in b["models"]:                            # structure about.py reads, baselines and LightGBM both present
+        mm = m1["models"][name]
+        assert {"baseline_logistic", "baseline_logistic_isotonic", "lightgbm_calibrated", "lightgbm_uncalibrated",
+                "calibration_by_speed_decile"} <= set(mm)
+        assert name in m1["baseline_file"]["models"]
+    assert "test" in m1["slices"] and "fit" in m1["slices"]
+    bad = copy.deepcopy(b); bad["test_moves"] += 1
+    try: merge(bad, g); raise AssertionError("should reject mismatched test sets")
+    except ValueError: pass
+
+
+def test_each_training_script_writes_its_own_file():
+    for script, own in (("train_baseline.py", "baseline_metrics.json"), ("train_lgbm.py", "lgbm_metrics.json")):
+        src = open(os.path.join(ROOT, "src", script)).read()
+        assert own in src and "model_metrics.json" not in src.split("out-metrics")[1].split("\n")[0]

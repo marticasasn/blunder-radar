@@ -32,9 +32,12 @@ class LiveModel:
     @classmethod
     def load(cls, models_dir=None):
         d = models_dir or os.path.join(ROOT, "models")
-        card = json.load(open(os.path.join(d, "model_card.json")))
-        return cls(lgb.Booster(model_file=os.path.join(d, "lgbm_b.txt")),
-                   joblib.load(os.path.join(d, "calibrator_b.joblib")), card["features"])
+        # Files are read in Python and handed to LightGBM as text/objects: no path ever reaches LightGBM's C library
+        # (it breaks on some Windows paths with spaces or non-ASCII characters).
+        with open(os.path.join(d, "model_card.json"), encoding="utf-8") as f: card = json.load(f)
+        with open(os.path.join(d, "lgbm_b.txt"), encoding="utf-8") as f: booster = lgb.Booster(model_str=f.read())
+        with open(os.path.join(d, "calibrator_b.joblib"), "rb") as f: calibrator = joblib.load(f)
+        return cls(booster, calibrator, card["features"])
 
     def _frame(self, features):
         if isinstance(features, pd.Series): df = features.to_frame().T
