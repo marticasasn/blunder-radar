@@ -62,7 +62,8 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
     return fig
 
 
-def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, title: str | None = None) -> go.Figure:
+def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, title: str | None = None,
+                   height: int | None = None) -> go.Figure:
     """Horizontal SHAP waterfall in log-odds; red pushes the risk up, green pushes it down."""
     row = row.copy()
     top = row.head(max_features)
@@ -91,7 +92,7 @@ def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, 
     pad = max(0.3, (hi - lo) * 0.22)
     fig.update_xaxes(range=[lo - pad, hi + pad], title_text="Log-odds of a blunder (SHAP contributions)", zeroline=False)
     fig.update_yaxes(automargin=True, autorange="reversed", tickfont=dict(color=T.TEXT, size=12))
-    fig.update_layout(height=max(320, 36 * (len(labels) + 1) + 90), showlegend=False,
+    fig.update_layout(height=height or max(320, 36 * (len(labels) + 1) + 90), showlegend=False,
                       title=title or None, margin=dict(l=12, r=24, t=62 if title else 30, b=12))
     return fig
 

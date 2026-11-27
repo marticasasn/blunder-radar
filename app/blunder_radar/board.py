@@ -87,33 +87,37 @@ def move_list(sans: list[str], risk_by_ply: dict[int, float], blunder_plies: set
     return f'<div class="br-moves"><table>{"".join(rows)}</table></div>'
 
 
+def actual_chip(actual_blunder: int, drop: float) -> str:
+    """Real change in the mover's win chance, in points with one decimal."""
+    change = -float(drop) * 100
+    if abs(change) < 0.05:
+        change = 0.0
+    txt = f"{change:+.1f} pts" if change else "0.0 pts"
+    if actual_blunder:
+        return T.pill(f"Actual: {txt}, BLUNDER", "danger")
+    return T.pill(f"Actual: {txt}, no blunder", "warn" if change <= -10 else "green")
+
+
 def risk_card(risk: float, base_rate: float, actual_blunder: int | None, drop: float | None) -> str:
     label, colour = T.risk_band(risk)
     ratio = risk / base_rate if base_rate else float("nan")
     width = min(100.0, risk / 0.25 * 100)
-    outcome = ""
-    if actual_blunder is not None:
-        if actual_blunder:
-            outcome = T.pill(f"Actual: blunder (−{drop:.0%} win chance)", "danger")
-        elif drop is not None and drop >= 0.10:
-            outcome = T.pill(f"Actual: mistake (−{drop:.0%})", "warn")
-        else:
-            outcome = T.pill("Actual: no blunder" + (f" (−{max(drop, 0):.0%})" if drop is not None else ""), "green")
-    return (f'<div class="br-risk"><div class="br-small">BLUNDER RISK AT THE START OF THE TURN</div>'
+    outcome = actual_chip(actual_blunder, drop) if actual_blunder is not None and drop is not None else ""
+    return (f'<div class="br-risk compact"><div class="br-small">BLUNDER RISK AT THE START OF THE TURN</div>'
+            f'<div style="display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap">'
             f'<div class="big" style="color:{colour}">{risk:.1%}</div>'
-            f'<div class="band" style="color:{colour}">{label} risk · {ratio:.1f}× the average move</div>'
+            f'<div class="band" style="color:{colour}">{label} risk · {ratio:.1f}× the average move</div></div>'
             f'<div class="br-meter"><div style="width:{width:.1f}%;background:{colour}"></div></div>'
-            f'<div style="margin-top:.5rem">{outcome}</div></div>')
+            f'<div>{outcome}</div></div>')
 
 
 def game_header(g: pd.Series) -> str:
     res = {"1-0": "White won", "0-1": "Black won", "1/2-1/2": "Draw"}.get(g.result, g.result)
     term = "on time" if g.termination == "Time forfeit" else ""
-    date = pd.Timestamp(g.utc_datetime).strftime("%d %b %Y, %H:%M UTC")
+    date = pd.Timestamp(g.utc_datetime).strftime("%d %b %Y")
     pills = "".join([T.pill(f"{g.speed.title()} {g.time_control}", "green"), T.pill(f"{res} {term}".strip()),
                      T.pill(f"{g.eco} · {html.escape(str(g.opening))}"), T.pill(f"{g.n_plies // 2 + g.n_plies % 2} moves"),
                      T.pill(f"{g.n_blunders} blunders", "danger" if g.n_blunders else "")])
-    link = f'<a href="https://lichess.org/{g.game_id}" target="_blank" style="color:{T.GREEN_HOVER}">open on Lichess ↗</a>'
-    return (f'<div class="br-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">'
-            f'<h4 style="margin:0">White {g.white_elo} vs Black {g.black_elo}</h4><span class="br-small">{date} · {html.escape(str(g.event))} · {link}</span></div>'
-            f'<div style="margin-top:.55rem">{pills}</div></div>')
+    link = f'<a href="https://lichess.org/{g.game_id}" target="_blank" style="color:{T.GREEN_HOVER}">Lichess ↗</a>'
+    return (f'<div class="br-gamebar"><div><span class="t">White {g.white_elo} vs Black {g.black_elo}</span>{pills}</div>'
+            f'<span class="br-small">{date} · {html.escape(str(g.event))} · {link}</span></div>')

@@ -4,15 +4,22 @@ import streamlit as st
 from blunder_radar import board as B
 from blunder_radar import charts as C
 from blunder_radar import theme as T
-from blunder_radar.data import game_label, load_games, replay_game
+from blunder_radar.data import game_label, load_games, pick_demo_game, replay_game
 from blunder_radar.model import explain, load_model, score_sample
 
 
 def _model_banner(model):
     if getattr(model, "is_mock", False):
-        st.markdown('<div class="br-banner"><b>Preview model.</b> Risks and SHAP values come from a placeholder '
-                    'additive model until the trained model is plugged in. Games, boards, clocks and the actual '
-                    'blunders are real Lichess data.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="br-banner thin" title="Risks and SHAP values come from a placeholder additive model '
+                    'until the trained model is plugged in. Games, boards, clocks and the actual blunders are real '
+                    'Lichess data."><b>Preview model:</b> risk and SHAP are placeholders. Games, clocks and blunders '
+                    'are real.</div>', unsafe_allow_html=True)
+
+
+DEMO = "__demo__"
+INFO = ("Step through a real game. At every turn the radar estimates the risk that the move about to be played is a "
+        "blunder (losing at least 20 points of win chance), using only what the player knew before moving. "
+        "The SHAP waterfall shows which features push that risk up (red) or down (green) compared with the average move.")
 
 
 def _set_ply(v):
@@ -40,10 +47,14 @@ def render():
             g = g.assign(avg=(g.white_elo + g.black_elo) / 2).sort_values("avg", ascending=False)
         else:
             g = g.assign(gap=(g.white_elo - g.black_elo).abs()).sort_values("gap", ascending=False)
-        ids = g.game_id.tolist()
+        demo_id = pick_demo_game()
+        ids = [DEMO] + g.game_id.tolist()
         by_id = games.set_index("game_id")
-        gid = st.selectbox(f"Game ({len(ids)} bundled)", ids, format_func=lambda i: game_label(by_id.loc[i]), key="game_id")
-        st.caption("Real rated Lichess games (Sep 2025) with engine evals and clocks. Player names are not stored.")
+        choice = st.selectbox(f"Game ({len(ids) - 1} bundled)", ids, key="game_id",
+                              format_func=lambda i: "★ Demo game" if i == DEMO
+                              else game_label(by_id.loc[i]))
+        gid = demo_id if choice == DEMO else choice
+        st.caption("★ Demo: a blitz game (both players 1400-1900) picked automatically for its time-pressure blunders. All games are real rated Lichess games (Sep 2025); player names are not stored.")
 
     game = by_id.loc[gid]
     game["game_id"] = gid
@@ -58,8 +69,7 @@ def render():
         st.session_state.ply = 1
     st.session_state.ply = min(max(1, st.session_state.get("ply", 1)), n)
 
-    T.hero("Game replay", "Step through a real game. At every turn the radar estimates the risk that the move about "
-           "to be played is a blunder (losing ≥ 20 points of win chance), using only what the player knew before moving.")
+    T.page_title("Game replay", INFO)
     _model_banner(model)
     st.markdown(B.game_header(game), unsafe_allow_html=True)
 
@@ -68,11 +78,10 @@ def render():
     r = row_by_ply.loc[ply] if have else None
     side_to_move = "white" if ply % 2 == 1 else "black"
 
-    left, right = st.columns([5, 6], gap="large")
+    flipped = st.session_state.get("flip", False)
+    show_arrow = st.session_state.get("show_arrow", True)
+    left, right = st.columns([5, 9], gap="medium")
     with left:
-        c1, c2 = st.columns(2)
-        flipped = c1.toggle("Flip board", key="flip")
-        show_arrow = c2.toggle("Show move played", value=True, key="show_arrow")
         bd = rp.boards[ply - 1]
         lastmove = rp.moves[ply - 2] if ply >= 2 else None
         nxt = rp.moves[ply - 1] if show_arrow else None
@@ -90,10 +99,10 @@ def render():
         top, bottom = ("white", "black") if flipped else ("black", "white")
         strips = {c: B.player_strip(c, int(game[f"{c}_elo"]), clocks[c], c == side_to_move, int(game[f"{c}_blunders"]))
                   for c in ("white", "black")}
-        st.markdown(strips[top] + B.board_with_bar(svg, B.eval_bar(wc_white, ev_white, flipped)) + strips[bottom],
-                    unsafe_allow_html=True)
+        st.markdown('<div class="br-left">' + strips[top] + B.board_with_bar(svg, B.eval_bar(wc_white, ev_white, flipped))
+                    + strips[bottom] + '</div>', unsafe_allow_html=True)
 
-        b1, b2, b3, b4, b5 = st.columns([1, 1, 1, 1, 2.2])
+        b1, b2, b3, b4, b5, b6 = st.columns([1, 1, 1, 1, 2.3, 0.9], gap="small")
         b1.button("⏮", on_click=_set_ply, args=(1,), width="stretch", help="First move")
         b2.button("◀", on_click=_set_ply, args=(max(1, ply - 1),), width="stretch", help="Previous move")
         b3.button("▶", on_click=_set_ply, args=(min(n, ply + 1),), width="stretch", help="Next move", type="primary")
@@ -102,20 +111,22 @@ def render():
         nxt_bl = next((p for p in blunder_plies if p > ply), blunder_plies[0] if blunder_plies else None)
         b5.button("Next blunder ⚠", on_click=_set_ply, args=(nxt_bl or ply,), disabled=not blunder_plies,
                   width="stretch")
+        with b6.popover("", icon=":material/settings:", width="stretch", help="Board options"):
+            st.toggle("Flip board", key="flip")
+            st.toggle("Show move played", value=True, key="show_arrow")
         st.slider("Move", 1, n, key="ply", label_visibility="collapsed")
 
     with right:
         move_no = f"{(ply + 1) // 2}{'.' if side_to_move == 'white' else '...'} {rp.sans[ply - 1]}"
-        st.markdown(f"### {move_no} <span class='br-small'>· {side_to_move.title()} to move · ply {ply} of {n}</span>",
-                    unsafe_allow_html=True)
+        st.markdown(f"<div class='br-movehead'>{move_no} <span class='br-small'>· {side_to_move.title()} to move · "
+                    f"ply {ply} of {n}</span></div>", unsafe_allow_html=True)
         if have:
             st.markdown(B.risk_card(float(r.risk), base_rate, int(r.target_blunder), float(r.target_drop)),
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
-            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, title="Why this risk? SHAP explanation"),
+            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=8, height=430,
+                                             title="Why this risk? SHAP explanation (red raises it, green lowers it)"),
                             width="stretch", config=T.PLOTLY_CONFIG)
-            st.caption("Bars show how each feature moves this turn's predicted log-odds of a blunder away from the "
-                       "average move. Red pushes the risk up and green pulls it down. The end labels convert to probability.")
         else:
             st.markdown('<div class="br-card"><h4>Not analysed</h4><span class="br-muted">This ply has no engine eval '
                         'or clock in the source data, so it was left out of the dataset (≈0.5% of plies).</span></div>',

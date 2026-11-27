@@ -42,6 +42,23 @@ def load_games() -> tuple[pd.DataFrame, pd.DataFrame]:
     return moves, games
 
 
+@st.cache_data(show_spinner=False)
+def pick_demo_game() -> str:
+    """Curated demo: blitz, both players 1400-1900, 3-6 blunders, at least one blunder with < 30 s on the clock.
+    Among the candidates, prefer more time-pressure blunders, then a game length close to 60 plies."""
+    moves, games = load_games()
+    tp = (moves[(moves.target_blunder == 1) & (moves.clock_start < 30)].groupby("game_id").size()
+          .rename("tp_blunders"))
+    g = games.merge(tp, on="game_id", how="left").fillna({"tp_blunders": 0})
+    cand = g[(g.speed == "blitz") & g.white_elo.between(1400, 1900) & g.black_elo.between(1400, 1900)
+             & g.n_blunders.between(3, 6) & (g.tp_blunders >= 1)]
+    if cand.empty:  # fallback: the game with most blunders
+        return str(games.sort_values("n_blunders", ascending=False).game_id.iloc[0])
+    cand = cand.assign(len_gap=(cand.n_plies - 60).abs()).sort_values(["tp_blunders", "len_gap", "game_id"],
+                                                                     ascending=[False, True, True])
+    return str(cand.game_id.iloc[0])
+
+
 def game_label(g: pd.Series) -> str:
     res = {"1-0": "1-0", "0-1": "0-1", "1/2-1/2": "½-½"}.get(g.result, g.result)
     bl = f" · {g.n_blunders} blunder{'s' if g.n_blunders != 1 else ''}"

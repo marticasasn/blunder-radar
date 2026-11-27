@@ -58,7 +58,7 @@ CSS = f"""
 
 html, body, [class*="css"] {{ font-family: {FONT}; }}
 h1, h2, h3, h4 {{ font-family: {FONT} !important; font-weight: 800 !important; letter-spacing: -0.01em; color: {TEXT}; }}
-.block-container {{ padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1400px; }}
+.block-container {{ padding-top: 1.4rem; padding-bottom: 2rem; max-width: 1560px; }}
 
 /* Buttons: chess.com-like chunky green */
 .stButton > button, .stDownloadButton > button {{
@@ -148,6 +148,38 @@ section[data-testid="stSidebar"] {{ border-right: 1px solid {PANEL_2}; }}
 .br-banner.ok {{ border-left-color:{GREEN}; background: rgba(129,182,76,.08); }}
 .br-banner.ok b {{ color:{GREEN_HOVER}; }}
 
+/* Compact page title with hover info */
+.br-title {{ display:flex; align-items:center; gap:.6rem; margin:0 0 .35rem 0; }}
+.br-title h2 {{ font-size:1.45rem !important; margin:0 !important; padding:0 !important; line-height:1.2; }}
+.br-info {{ position:relative; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px;
+           border-radius:50%; background:{PANEL_2}; color:{MUTED}; font-size:.75rem; font-weight:800; cursor:help; }}
+.br-info .br-tip {{ display:none; position:absolute; left:28px; top:-6px; z-index:1000; width:min(460px, 70vw);
+                   background:{PANEL}; color:{MUTED}; border:1px solid {PANEL_2}; border-radius:10px; padding:.6rem .8rem;
+                   font-size:.82rem; font-weight:500; line-height:1.45; box-shadow:0 8px 24px rgba(0,0,0,.45); }}
+.br-info:hover .br-tip {{ display:block; }}
+.br-banner.thin {{ padding:.22rem .7rem; font-size:.78rem; margin:0 0 .4rem 0; white-space:nowrap; overflow:hidden;
+                  text-overflow:ellipsis; border-left-width:3px; }}
+
+/* Compact replay layout */
+.br-gamebar {{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem .8rem;
+              background:{PANEL}; border-radius:12px; padding:.45rem .8rem; margin-bottom:.2rem; }}
+.br-gamebar .t {{ font-weight:800; color:{TEXT}; margin-right:.4rem; }}
+.br-gamebar .br-pill {{ margin-bottom:0; }}
+.br-left {{ max-width: 484px; }}
+.br-left .br-player {{ padding:.32rem .6rem; margin:.25rem 0; }}
+.br-left .br-clock {{ font-size:1.05rem; padding:.12rem .55rem; }}
+.br-left .br-board {{ gap:8px; }}
+.br-movehead {{ font-weight:800; font-size:1.25rem; color:{TEXT}; margin:.1rem 0 .35rem 0; }}
+.br-risk.compact {{ padding:.65rem .95rem; margin-bottom:.5rem; }}
+.br-risk.compact .big {{ font-size:2.1rem; }}
+.br-risk.compact .br-meter {{ margin:.4rem 0 .3rem 0; height:8px; }}
+section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testid="stVerticalBlock"] {{ gap:.55rem; }}
+
+/* Sidebar footer: never clipped */
+[data-testid="stSidebarContent"] {{ padding-bottom: 2.5rem; }}
+[data-testid="stSidebarUserContent"] {{ padding-bottom: 2rem; }}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{ white-space: normal; overflow: visible; word-break: break-word; }}
+
 /* Slider accent */
 [data-testid="stSlider"] [role="slider"] {{ box-shadow: 0 0 0 4px rgba(129,182,76,.25); }}
 </style>
@@ -176,6 +208,11 @@ def brand_sidebar():
 
 def hero(title: str, subtitle: str):
     st.markdown(f'<div class="br-hero"><h1>{title}</h1><p>{subtitle}</p></div>', unsafe_allow_html=True)
+
+
+def page_title(title: str, info: str):
+    st.markdown(f'<div class="br-title"><h2>{title}</h2><span class="br-info">i<span class="br-tip">{info}</span></span></div>',
+                unsafe_allow_html=True)
 
 
 def kpi(label: str, value: str, sub: str = "") -> str:
