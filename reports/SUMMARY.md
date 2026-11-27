@@ -89,5 +89,4 @@ SHAP of a given move is in log-odds; the calibrated probability is a monotone tr
 * Evals are at the engine depth chosen by Lichess, in centipawns; mates and evals beyond +-10 pawns are capped at +-1000 cp. Ply 1 uses 0 cp as the start-position eval.
 * The win-chance drop saturates: a move cannot be a blunder when the mover is already almost lost (0 blunders among 1.49M moves below 20% win chance) or almost won. The robustness section repeats the main results on 20-80% positions only; the conclusions hold.
 * Model training used a 5M-move subsample (3.4M after the validation split); the baseline used its own 2.4M subsample. Tuning grid was small (4 settings, nearly identical validation loss), so more tuning would add little.
-* Training used a random 2.4M-move subsample of the training period (RAM limit); testing used all test-period moves.
 * The data are one month; all the "temporal" generalisation is within September 2025.
