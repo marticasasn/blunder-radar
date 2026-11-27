@@ -1,0 +1,4 @@
+# Extra packages for the Streamlit app (on top of ../requirements.txt).
+# Install: pip install -r requirements.txt -r app/requirements-app.txt
+streamlit==1.67.0
+plotly==7.2.0

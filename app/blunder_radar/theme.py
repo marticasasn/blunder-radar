@@ -1,0 +1,186 @@
+"""Palette, Plotly template and custom CSS for Blunder Radar."""
+import plotly.graph_objects as go
+import plotly.io as pio
+import streamlit as st
+
+BG = "#312E2B"
+PANEL = "#262421"
+PANEL_2 = "#3C3A37"
+GRID = "#45423E"
+BOARD_DARK = "#769656"
+BOARD_LIGHT = "#EEEED2"
+GREEN = "#81B64C"
+GREEN_HOVER = "#A3D160"
+TEXT = "#FFFFFF"
+MUTED = "#BABABA"
+DANGER = "#FA412D"
+WARNING = "#F7C631"
+BLUE = "#5D9FD6"        # secondary series (e.g. second model / rapid)
+
+FONT = "'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif"
+
+# Risk bands (absolute probability of a blunder on this move).
+RISK_BANDS = [(0.03, "Low", GREEN), (0.06, "Moderate", WARNING), (0.12, "High", "#F48A35"), (1.01, "Very high", DANGER)]
+
+
+def risk_band(p: float):
+    for hi, label, colour in RISK_BANDS:
+        if p < hi:
+            return label, colour
+    return RISK_BANDS[-1][1], RISK_BANDS[-1][2]
+
+
+def _template() -> go.layout.Template:
+    t = go.layout.Template()
+    t.layout = go.Layout(
+        paper_bgcolor=PANEL,
+        plot_bgcolor=PANEL,
+        font=dict(family=FONT, color=MUTED, size=13),
+        title=dict(font=dict(family=FONT, color=TEXT, size=16), x=0, xanchor="left"),
+        colorway=[GREEN, BLUE, WARNING, DANGER, "#B07CD8", MUTED],
+        xaxis=dict(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID, tickcolor=GRID, title_font=dict(color=MUTED)),
+        yaxis=dict(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID, tickcolor=GRID, title_font=dict(color=MUTED)),
+        legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=MUTED), orientation="h", y=1.02, yanchor="bottom", x=0),
+        hoverlabel=dict(bgcolor=BG, bordercolor=PANEL_2, font=dict(family=FONT, color=TEXT)),
+        margin=dict(l=16, r=16, t=48, b=16),
+    )
+    return t
+
+
+pio.templates["blunder_radar"] = _template()
+pio.templates.default = "blunder_radar"
+
+PLOTLY_CONFIG = {"displayModeBar": False, "responsive": True}
+
+CSS = f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap');
+
+html, body, [class*="css"] {{ font-family: {FONT}; }}
+h1, h2, h3, h4 {{ font-family: {FONT} !important; font-weight: 800 !important; letter-spacing: -0.01em; color: {TEXT}; }}
+.block-container {{ padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1400px; }}
+
+/* Buttons: chess.com-like chunky green */
+.stButton > button, .stDownloadButton > button {{
+    background: {PANEL_2}; color: {TEXT}; border: none; border-radius: 10px; font-weight: 700;
+    box-shadow: 0 3px 0 0 #1B1A18; transition: background .12s ease, transform .06s ease;
+}}
+.stButton > button:hover {{ background: #4A4744; color: {TEXT}; }}
+.stButton > button:active {{ transform: translateY(2px); box-shadow: 0 1px 0 0 #1B1A18; }}
+.stButton > button[kind="primary"] {{ background: {GREEN}; box-shadow: 0 4px 0 0 #45753C; color: {TEXT}; }}
+.stButton > button[kind="primary"]:hover {{ background: {GREEN_HOVER}; }}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {{ border-right: 1px solid {PANEL_2}; }}
+[data-testid="stSidebarNav"] a span {{ font-weight: 600; }}
+[data-testid="stSidebarHeader"] img, [data-testid="stHeaderLogo"] {{ height: 2.4rem !important; max-width: 15rem; }}
+
+/* Plotly + containers as rounded cards */
+[data-testid="stPlotlyChart"] {{ background: {PANEL}; border-radius: 14px; padding: 6px 4px; }}
+[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 14px; }}
+
+/* Custom components */
+.br-brand {{ display:flex; align-items:center; gap:.6rem; margin-bottom:.25rem; }}
+.br-brand .logo {{ width:38px; height:38px; }}
+.br-brand .name {{ font-weight:800; font-size:1.35rem; color:{TEXT}; letter-spacing:-0.02em; }}
+.br-brand .name span {{ color:{GREEN}; }}
+.br-tag {{ color:{MUTED}; font-size:.85rem; margin-bottom:1rem; }}
+
+.br-hero h1 {{ margin-bottom: .15rem; }}
+.br-hero p {{ color:{MUTED}; font-size:1.02rem; margin-top:0; max-width: 60rem; }}
+
+.br-card {{ background:{PANEL}; border-radius:14px; padding:1rem 1.15rem; margin-bottom: .9rem; }}
+.br-card h4 {{ margin:0 0 .5rem 0; font-size:1rem; }}
+.br-muted {{ color:{MUTED}; }}
+.br-small {{ font-size:.82rem; color:{MUTED}; }}
+
+.br-kpi {{ background:{PANEL}; border-radius:14px; padding:.9rem 1.1rem; height:100%; }}
+.br-kpi .label {{ color:{MUTED}; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }}
+.br-kpi .value {{ color:{TEXT}; font-size:1.7rem; font-weight:800; line-height:1.2; }}
+.br-kpi .sub {{ color:{MUTED}; font-size:.82rem; }}
+
+.br-pill {{ display:inline-block; padding:.18rem .6rem; border-radius:999px; font-size:.78rem; font-weight:700;
+           background:{PANEL_2}; color:{TEXT}; margin-right:.35rem; margin-bottom:.25rem; }}
+.br-pill.green {{ background: rgba(129,182,76,.18); color:{GREEN_HOVER}; }}
+.br-pill.warn {{ background: rgba(247,198,49,.16); color:{WARNING}; }}
+.br-pill.danger {{ background: rgba(250,65,45,.16); color:#FF7A6B; }}
+
+.br-player {{ display:flex; align-items:center; justify-content:space-between; background:{PANEL};
+             border-radius:10px; padding:.55rem .8rem; margin:.35rem 0; }}
+.br-player .who {{ display:flex; align-items:center; gap:.55rem; font-weight:700; color:{TEXT}; }}
+.br-player .who .elo {{ color:{MUTED}; font-weight:600; }}
+.br-player .avatar {{ width:28px; height:28px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+                     font-size:1.1rem; }}
+.br-player .avatar.w {{ background:{BOARD_LIGHT}; color:#312E2B; }}
+.br-player .avatar.b {{ background:#1B1A18; color:{TEXT}; }}
+.br-clock {{ font-family: 'Roboto Mono', Consolas, monospace; font-weight:700; font-size:1.25rem; padding:.2rem .7rem;
+            border-radius:8px; background:{PANEL_2}; color:{MUTED}; min-width:5.2rem; text-align:right; }}
+.br-clock.active {{ background:{BOARD_LIGHT}; color:#1B1A18; }}
+.br-clock.low {{ background:{DANGER}; color:{TEXT}; }}
+
+.br-board {{ display:flex; gap:10px; align-items:stretch; }}
+.br-board svg {{ width:100%; height:auto; border-radius:6px; display:block; }}
+.br-evalbar {{ width:22px; border-radius:6px; overflow:hidden; display:flex; flex-direction:column; background:#1B1A18;
+              position:relative; }}
+.br-evalbar .white {{ background:#FFFFFF; margin-top:auto; transition: height .25s ease; }}
+.br-evalbar .lbl {{ position:absolute; left:0; right:0; text-align:center; font-size:.62rem; font-weight:800; }}
+
+.br-moves {{ background:{PANEL}; border-radius:14px; padding:.4rem; max-height: 430px; overflow-y:auto; }}
+.br-moves table {{ width:100%; border-collapse:collapse; font-size:.9rem; }}
+.br-moves td {{ padding:.22rem .45rem; border-radius:6px; }}
+.br-moves td.num {{ color:{MUTED}; width:2.4rem; text-align:right; padding-right:.6rem; }}
+.br-moves tr:nth-child(odd) {{ background: rgba(255,255,255,.025); }}
+.br-moves td.mv {{ color:{TEXT}; font-weight:600; white-space:nowrap; }}
+.br-moves td.cur {{ background:{PANEL_2}; outline: 2px solid {GREEN}; }}
+.br-moves .dot {{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:.4rem; vertical-align:middle; }}
+.br-moves .bl {{ color:#FF7A6B; font-weight:800; }}
+.br-moves .na {{ color:#6E6B68; }}
+
+.br-risk {{ background:{PANEL}; border-radius:14px; padding:1rem 1.15rem; }}
+.br-risk .big {{ font-size:2.6rem; font-weight:800; line-height:1.05; }}
+.br-risk .band {{ font-weight:800; font-size:.95rem; }}
+.br-meter {{ height:10px; border-radius:999px; background:{PANEL_2}; overflow:hidden; margin:.6rem 0 .4rem 0; }}
+.br-meter > div {{ height:100%; border-radius:999px; }}
+
+.br-banner {{ border-left: 4px solid {WARNING}; background: rgba(247,198,49,.08); padding:.6rem .9rem; border-radius: 8px;
+             color:{MUTED}; font-size:.86rem; margin-bottom: 1rem; }}
+.br-banner b {{ color:{WARNING}; }}
+.br-banner.ok {{ border-left-color:{GREEN}; background: rgba(129,182,76,.08); }}
+.br-banner.ok b {{ color:{GREEN_HOVER}; }}
+
+/* Slider accent */
+[data-testid="stSlider"] [role="slider"] {{ box-shadow: 0 0 0 4px rgba(129,182,76,.25); }}
+</style>
+"""
+
+LOGO_SVG = f"""<svg class="logo" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="{GREEN}"/>
+  <circle cx="20" cy="22" r="11" fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="2"/>
+  <circle cx="20" cy="22" r="6" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="2"/>
+  <path d="M20 22 L29 12" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="29" cy="12" r="3.4" fill="{DANGER}" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="20" cy="22" r="2.2" fill="#FFFFFF"/>
+</svg>"""
+
+
+def inject_css():
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+ASSETS = __import__("pathlib").Path(__file__).resolve().parents[1] / "assets"
+
+
+def brand_sidebar():
+    st.logo(str(ASSETS / "logo_wordmark.svg"), size="large", icon_image=str(ASSETS / "logo_icon.svg"))
+
+
+def hero(title: str, subtitle: str):
+    st.markdown(f'<div class="br-hero"><h1>{title}</h1><p>{subtitle}</p></div>', unsafe_allow_html=True)
+
+
+def kpi(label: str, value: str, sub: str = "") -> str:
+    return f'<div class="br-kpi"><div class="label">{label}</div><div class="value">{value}</div><div class="sub">{sub}</div></div>'
+
+
+def pill(text: str, kind: str = "") -> str:
+    return f'<span class="br-pill {kind}">{text}</span>'
