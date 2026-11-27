@@ -1,0 +1,158 @@
+{
+ "model": "LightGBM binary classifier, feature set (b): rating + clock + time control + board features + eval_start",
+ "file": "models/lgbm_b.txt (lightgbm.Booster)",
+ "calibrator": "models/calibrator_b.joblib (sklearn IsotonicRegression on the probability of the booster)",
+ "target": "target_blunder = mover's win chance drops by >= 0.20 on that move",
+ "features": [
+  "player_rating",
+  "opponent_rating",
+  "rating_diff",
+  "clock_start",
+  "log_clock_start",
+  "opponent_clock",
+  "clock_ratio",
+  "clock_diff",
+  "base_seconds",
+  "increment",
+  "move_number",
+  "material_balance",
+  "total_material",
+  "n_legal_moves",
+  "in_check",
+  "n_captures_available",
+  "king_exposure",
+  "eval_start",
+  "win_chance_start",
+  "speed",
+  "phase"
+ ],
+ "categorical_features": {
+  "speed": [
+   "blitz",
+   "rapid"
+  ],
+  "phase": [
+   "opening",
+   "middlegame",
+   "endgame"
+  ]
+ },
+ "feature_preparation": "clock_ratio NaN -> 1.0; in_check as int; log_clock_start = log1p(clock_start); speed and phase as pandas Categorical with the fixed category order above (see src/lgbm_common.prepare/to_lgb_frame)",
+ "training_data": {
+  "source": "150,000 rated Lichess blitz/rapid games, September 2025 (10,021,422 moves)",
+  "split": "temporal, by game: latest 20% of games = test (never used for tuning/calibration); last 15% of the training games = validation slice, cut by game into an earlier half (early stopping + tuning) and a later half (isotonic calibration)",
+  "split_threshold_utc": "2025-09-24 19:38:25",
+  "slices": {
+   "fit": {
+    "moves": 3394348,
+    "games": 101997,
+    "blunder_rate": 0.04228676611826483,
+    "start_utc": "2025-09-01 00:00:00",
+    "end_utc": "2025-09-24 18:07:29"
+   },
+   "val_early_stopping": {
+    "moves": 302526,
+    "games": 9000,
+    "blunder_rate": 0.04241618902177003,
+    "start_utc": "2025-09-24 18:07:30",
+    "end_utc": "2025-09-24 18:51:43"
+   },
+   "val_calibration": {
+    "moves": 303008,
+    "games": 8999,
+    "blunder_rate": 0.0429163586439962,
+    "start_utc": "2025-09-24 18:51:43",
+    "end_utc": "2025-09-24 19:38:24"
+   },
+   "test": {
+    "moves": 2004919,
+    "games": 30002,
+    "blunder_rate": 0.042928916330285664,
+    "start_utc": "2025-09-24 19:38:25",
+    "end_utc": "2025-09-30 16:59:21"
+   }
+  },
+  "training_rows": "random subsample of 5M training-period moves (RAM limit), seed 42"
+ },
+ "class_weighting": "none",
+ "params": {
+  "objective": "binary",
+  "learning_rate": 0.1,
+  "feature_fraction": 0.8,
+  "bagging_fraction": 0.8,
+  "bagging_freq": 1,
+  "lambda_l2": 1.0,
+  "max_bin": 255,
+  "num_threads": 2,
+  "verbose": -1,
+  "seed": 42,
+  "num_leaves": 31,
+  "min_child_samples": 2000
+ },
+ "best_iteration": 659,
+ "tuning_grid": [
+  {
+   "num_leaves": 31,
+   "min_child_samples": 200,
+   "best_iteration": 363,
+   "val_logloss": 0.13950477282967
+  },
+  {
+   "num_leaves": 31,
+   "min_child_samples": 2000,
+   "best_iteration": 540,
+   "val_logloss": 0.13940116718542117
+  },
+  {
+   "num_leaves": 127,
+   "min_child_samples": 200,
+   "best_iteration": 144,
+   "val_logloss": 0.1395151619709015
+  },
+  {
+   "num_leaves": 127,
+   "min_child_samples": 2000,
+   "best_iteration": 166,
+   "val_logloss": 0.13950995907279765
+  }
+ ],
+ "calibration": {
+  "method": "isotonic regression (monotone, clipped), fitted on the calibration half of the validation slice",
+  "test_brier_uncalibrated": 0.03740525846015508,
+  "test_brier_calibrated": 0.03741331764930196,
+  "test_ece_20bins_calibrated": 0.000976584293468527
+ },
+ "test_metrics": {
+  "baseline_logistic": {
+   "average_precision": 0.1046230293400541,
+   "roc_auc": 0.7405180449803563,
+   "brier": 0.20994022190402375
+  },
+  "lightgbm_uncalibrated": {
+   "average_precision": 0.19281975121755324,
+   "roc_auc": 0.8461761426611335,
+   "brier": 0.03740525846015508
+  },
+  "lightgbm_calibrated": {
+   "average_precision": 0.18786554107895032,
+   "roc_auc": 0.8460365409820334,
+   "brier": 0.03741331764930196
+  }
+ },
+ "shap": {
+  "explainer": "TreeExplainer / pred_contrib (exact TreeSHAP)",
+  "output_space": "log-odds of the UNCALIBRATED booster (raw score); not the calibrated probability",
+  "identity": "shap_base + sum(shap_<feature>) = raw_score; risk_uncalibrated = sigmoid(raw_score); risk = isotonic(risk_uncalibrated)",
+  "scored_file": "data/processed/sample_games_scored.parquet (columns: original sample columns without uci_moves/movetext, shap_<feature>, shap_base, raw_score, risk_uncalibrated, risk)",
+  "max_abs_reconstruction_error": 6.750155989720952e-14
+ },
+ "caveat": "Associations in observational data from engine-analysed games, not causal effects.",
+ "versions": {
+  "python": "3.12.3",
+  "lightgbm": "4.7.0",
+  "sklearn": "1.9.1",
+  "numpy": "2.5.5",
+  "pandas": "3.1.1"
+ },
+ "trained_utc_range_of_data": "2025-09 (single month)"
+}
