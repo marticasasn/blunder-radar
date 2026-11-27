@@ -142,8 +142,8 @@
  "shap": {
   "explainer": "TreeExplainer / pred_contrib (exact TreeSHAP)",
   "output_space": "log-odds of the UNCALIBRATED booster (raw score); not the calibrated probability",
-  "identity": "shap_base + sum(shap_<feature>) = raw_score; risk_uncalibrated = sigmoid(raw_score); risk = isotonic(risk_uncalibrated)",
-  "scored_file": "data/processed/sample_games_scored.parquet (columns: original sample columns without uci_moves/movetext, shap_<feature>, shap_base, raw_score, risk_uncalibrated, risk)",
+  "identity": "shap_base_value + sum(shap_<feature>) = raw score (log-odds); risk = isotonic(sigmoid(raw score)), so sigmoid(base+sum) differs slightly from risk",
+  "scored_file": "data/processed/sample_games_scored.parquet (app/README.md format: game_id, ply, risk, shap_base_value, shap_<feature> in model feature order)",
   "max_abs_reconstruction_error": 6.750155989720952e-14
  },
  "caveat": "Associations in observational data from engine-analysed games, not causal effects.",
@@ -154,5 +154,6 @@
   "numpy": "2.5.5",
   "pandas": "3.1.1"
  },
- "trained_utc_range_of_data": "2025-09 (single month)"
+ "trained_utc_range_of_data": "2025-09 (single month)",
+ "live_model": "src/live_model.py: LiveModel.load() (lgbm_b.txt + calibrator_b.joblib + this card's feature list)"
 }

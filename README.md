@@ -50,9 +50,10 @@ moves.parquet) because we stream from Hugging Face. On the shared server the run
   < 480 blitz, < 1500 rapid, else classical (the Lichess `Speed` ranges 0-29, 30-179, 180-479, 480-1499).
   Checked against the `Event` label of every scanned game: 0 mismatches for blitz/rapid.
 * **Rated**: every game whose `Event` is not "Casual ...". Includes arena/swiss tournament games.
-* **Eval**: centipawns from the mover's view; mate scores and anything beyond +-10 pawns are capped at +-1000 cp.
+* **Eval**: computed in centipawns from the mover's view (mate scores and anything beyond +-10 pawns capped at +-1000 cp),
+  but **stored in PAWNS (cp / 100, range -10..+10) in `eval_start` of moves.parquet and sample_games.parquet**.
   `eval_start` is the eval annotated after the previous ply; at ply 1 the start position convention is 0.
-* **win_chance** = 1 / (1 + exp(-0.00368208 x cp)). **target_drop** = win_chance_start - win_chance_after (mover's
+* **win_chance** = 1 / (1 + exp(-0.00368208 x cp)) (= exp(-0.368208 x pawns)). **target_drop** = win_chance_start - win_chance_after (mover's
   view). **target_blunder** = 1 if target_drop >= 0.20.
 * **Clock at start of turn** = the mover's clock after their previous move (base time at their first move);
   `opponent_clock` = the opponent's clock after their last move (base at ply 1). Clocks include increments.

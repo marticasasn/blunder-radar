@@ -33,11 +33,33 @@ def test_shap_contributions_reproduce_raw_score():
     assert np.abs(c.sum(1) - b.predict(X, raw_score=True)).max() < 1e-6
 
 
-def test_scored_file_reproduces_raw_score_if_present():
+def _spec_names():
+    """Column spec parsed from the code block in app/README.md."""
+    txt = open(os.path.join(ROOT, "app", "README.md"), encoding="utf-8").read()
+    block = txt[txt.index("```\ngame_id, ply"):].split("```")[1]
+    return block
+
+
+def test_scored_file_matches_app_readme_spec():
     p = os.path.join(ROOT, "data", "processed", "sample_games_scored.parquet")
-    if not os.path.exists(p): return
+    if not os.path.exists(p) or not os.path.exists(os.path.join(ROOT, "app", "README.md")): return
+    block = _spec_names()
+    for token in ("game_id, ply", "risk", "shap_base_value", "shap_<feature>"): assert token in block
+    import json
     d = pd.read_parquet(p)
-    sh = [c for c in d if c.startswith("shap_") and c != "shap_base"]
-    assert np.abs(d.shap_base + d[sh].sum(1) - d.raw_score).max() < 1e-3
-    assert d.risk.between(0, 1).all()
-    assert np.abs(1 / (1 + np.exp(-d.raw_score.astype(float))) - d.risk_uncalibrated).max() < 1e-4
+    feats = json.load(open(os.path.join(ROOT, "models", "model_card.json")))["features"]
+    assert list(d.columns) == ["game_id", "ply", "risk", "shap_base_value"] + [f"shap_{f}" for f in feats]
+    s = pd.read_parquet(os.path.join(ROOT, "data", "processed", "sample_games.parquet"), columns=["game_id", "ply"])
+    assert len(d) == len(s) and not d.duplicated(["game_id", "ply"]).any()
+    assert set(zip(d.game_id, d.ply)) == set(zip(s.game_id, s.ply))          # same keys as sample_games
+    assert d.ply.dtype == s.ply.dtype and d.risk.dtype == "float64"
+    assert d.risk.between(0, 1).all() and d.shap_base_value.nunique() == 1 and not d.isna().any().any()
+    # SHAP + base reproduces the live booster's raw score, and risk = calibrator(sigmoid(raw))
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    from live_model import LiveModel
+    full = pd.read_parquet(os.path.join(ROOT, "data", "processed", "sample_games.parquet")).sort_values(["game_id", "ply"]).reset_index(drop=True)
+    m = LiveModel.load()
+    raw = m.raw_score(full.head(500))
+    sh = [c for c in d if c.startswith("shap_") and c != "shap_base_value"]
+    assert np.abs(d.shap_base_value.iloc[:500] + d[sh].iloc[:500].sum(1) - raw).max() < 1e-6
+    assert np.abs(m.predict(full.head(500)) - d.risk.iloc[:500]).max() < 1e-9

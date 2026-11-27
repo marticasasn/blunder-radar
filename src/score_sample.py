@@ -6,23 +6,36 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lgbm_common import *
 
 NAME = "b_plus_board_eval"
-DROP = ["uci_moves", "movetext"]   # heavy per-game text, repeated per move; join back on game_id if needed
+
+SPEC_COLUMNS_HEAD = ["game_id", "ply", "risk", "shap_base_value"]   # app/README.md: keys, risk, base value, then shap_<feature>
 
 
 def score(df, booster, iso):
+    """Scored table in the exact format of app/README.md. Rows sorted by (game_id, ply)."""
     feats = feature_list(NAME)
-    d = prepare(df)
-    X = to_lgb_frame(d, feats)
+    df = df.sort_values(["game_id", "ply"]).reset_index(drop=True)
+    X = to_lgb_frame(prepare(df), feats)
     contrib = booster.predict(X, pred_contrib=True)          # (n, F+1), last column = base value
     raw = booster.predict(X, raw_score=True)
-    out = df.drop(columns=[c for c in DROP if c in df]).reset_index(drop=True)
-    for i, f in enumerate(feats): out[f"shap_{f}"] = contrib[:, i].astype("float32")
-    out["shap_base"] = contrib[:, -1].astype("float32")
-    out["raw_score"] = raw.astype("float32")
-    out["risk_uncalibrated"] = (1 / (1 + np.exp(-raw))).astype("float32")
-    out["risk"] = iso.predict(1 / (1 + np.exp(-raw))).astype("float32")
-    err = float(np.abs(contrib.sum(1) - raw).max())
-    return out, err
+    out = df[["game_id", "ply"]].copy()
+    out["risk"] = iso.predict(1 / (1 + np.exp(-raw))).astype("float64")
+    out["shap_base_value"] = contrib[:, -1].astype("float64")
+    for i, f in enumerate(feats): out[f"shap_{f}"] = contrib[:, i].astype("float64")
+    return out, float(np.abs(contrib.sum(1) - raw).max())
+
+
+def add_to_baseline_metrics(m):
+    """The app's About page reads reports/baseline_metrics.json['models'] (key containing 'lgbm'): add the calibrated model (b)
+    in the same structure as the logistic entries. Existing entries and top-level keys are left untouched."""
+    p = os.path.join(ROOT, "reports", "baseline_metrics.json")
+    bm = json.load(open(p))
+    c = m["lightgbm_calibrated"]
+    bm["models"]["lgbm_b_plus_board_eval"] = {
+        "features": m["features"], "average_precision": c["average_precision"], "roc_auc": c["roc_auc"],
+        "by_speed": {s: {k: v[k] for k in ("n", "average_precision", "roc_auc")} for s, v in c["by_speed"].items()},
+        "calibration_by_speed_decile": m["calibration_by_speed_decile"]["lightgbm_calibrated"],
+        "note": "LightGBM, no class weights, isotonic-calibrated: probabilities are real probabilities. Full metrics in reports/model_metrics.json."}
+    json.dump(bm, open(p, "w"), indent=1)
 
 
 def main():
@@ -53,12 +66,14 @@ def main():
                             "test_ece_20bins_calibrated": m["lightgbm_calibrated"]["ece_20bins"]},
             "test_metrics": {k: {x: m[k][x] for x in ("average_precision", "roc_auc", "brier")} for k in ("baseline_logistic", "lightgbm_uncalibrated", "lightgbm_calibrated")},
             "shap": {"explainer": "TreeExplainer / pred_contrib (exact TreeSHAP)", "output_space": "log-odds of the UNCALIBRATED booster (raw score); not the calibrated probability",
-                     "identity": "shap_base + sum(shap_<feature>) = raw_score; risk_uncalibrated = sigmoid(raw_score); risk = isotonic(risk_uncalibrated)",
-                     "scored_file": "data/processed/sample_games_scored.parquet (columns: original sample columns without uci_moves/movetext, shap_<feature>, shap_base, raw_score, risk_uncalibrated, risk)",
+                     "identity": "shap_base_value + sum(shap_<feature>) = raw score (log-odds); risk = isotonic(sigmoid(raw score)), so sigmoid(base+sum) differs slightly from risk",
+                     "scored_file": "data/processed/sample_games_scored.parquet (app/README.md format: game_id, ply, risk, shap_base_value, shap_<feature> in model feature order)",
                      "max_abs_reconstruction_error": err},
             "caveat": "Associations in observational data from engine-analysed games, not causal effects.",
             "versions": mm["versions"], "trained_utc_range_of_data": "2025-09 (single month)"}
+    card["live_model"] = "src/live_model.py: LiveModel.load() (lgbm_b.txt + calibrator_b.joblib + this card's feature list)"
     json.dump(card, open(os.path.join(mdir, "model_card.json"), "w"), indent=1)
+    add_to_baseline_metrics(m)
 
 
 if __name__ == "__main__":

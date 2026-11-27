@@ -67,7 +67,7 @@ Per speed, (b) LightGBM: blitz AP 0.185 / AUC 0.845, rapid AP 0.193 / AUC 0.848.
   rating + clock alone give about 2x chance. (AP here is for the uncalibrated booster, 0.1928 vs 0.1879 calibrated on all positions.)
 
 **What drives the model (SHAP, TreeExplainer, 20k random test moves, model (b), log-odds of the uncalibrated booster).**
-Ranking by mean |SHAP|: eval_start 1.50, move_number 0.56, win_chance_start 0.54, player_rating 0.31, king_exposure 0.26,
+Ranking by mean |SHAP|: eval_start 1.50 (in pawns), move_number 0.56, win_chance_start 0.54, player_rating 0.31, king_exposure 0.26,
 material_balance 0.25, clock_ratio 0.18 ... clock_start 0.04. Position and eval dominate; rating is the main player-level factor
 (higher rating lowers risk); n_legal_moves and king_exposure add risk when high. The clock is spread over several correlated features
 (clock_ratio, clock_start, log_clock_start, clock_diff, opponent_clock), so clock_start alone looks unimportant; read them together.
@@ -86,7 +86,25 @@ SHAP of a given move is in log-odds; the calibrated probability is a monotone tr
 ## Caveats and assumptions
 
 * Only games with Lichess engine analysis are included (8.9% of blitz, 17.5% of rapid); analysed games are skewed (analysis is often requested by players who care about the game, and by tournaments), so rates may not generalise to all games.
-* Evals are at the engine depth chosen by Lichess, in centipawns; mates and evals beyond +-10 pawns are capped at +-1000 cp. Ply 1 uses 0 cp as the start-position eval.
+* Evals are at the engine depth chosen by Lichess (computed in centipawns, stored as `eval_start` in pawns); mates and evals beyond +-10 pawns are capped at +-10 pawns. Ply 1 uses 0 as the start-position eval.
 * The win-chance drop saturates: a move cannot be a blunder when the mover is already almost lost (0 blunders among 1.49M moves below 20% win chance) or almost won. The robustness section repeats the main results on 20-80% positions only; the conclusions hold.
 * Model training used a 5M-move subsample (3.4M after the validation split); the baseline used its own 2.4M subsample. Tuning grid was small (4 settings, nearly identical validation loss), so more tuning would add little.
 * The data are one month; all the "temporal" generalisation is within September 2025.
+
+## Using the trained model (app and scripts)
+
+* `models/lgbm_b.txt` (LightGBM booster, feature set (b)), `models/calibrator_b.joblib` (sklearn isotonic regression on the booster probability),
+  `models/model_card.json` (ordered `features`, split, params, metrics, versions). Same trio for (a): `lgbm_a.txt`, `calibrator_a.joblib`.
+* `data/processed/sample_games_scored.parquet`: `game_id, ply, risk, shap_base_value, shap_<feature>...` as specified in `app/README.md`.
+  `risk` is the calibrated probability; `shap_base_value + sum(shap_*)` is the raw log-odds of the uncalibrated booster, so
+  `sigmoid(base + sum)` differs slightly from `risk` (isotonic step).
+* Eval inputs are in pawns. `src/live_model.py` wraps everything (missing `log_clock_start` / `win_chance_start` are derived):
+
+```python
+import sys; sys.path.insert(0, "src")           # repo root
+from live_model import LiveModel
+m = LiveModel.load()                              # needs lightgbm, joblib, pandas, numpy
+risk = m.predict(moves_df)                        # calibrated probabilities, one per row (dict/Series/DataFrame accepted)
+ex = m.explain(moves_df)                          # .base_value, .values (SHAP, log-odds, one column per feature), .data
+# for the app: m.explain(x, explanation_cls=blunder_radar.model.Explanation)
+```
