@@ -1,6 +1,10 @@
 """Model interface for the app: load_model(), predict(features), explain(features).
 
-Today the risk and the SHAP values come from a MOCK model: a hand-written additive model in log-odds whose shape
+The live model is the calibrated LightGBM (b) from src/live_model.py (models/lgbm_b.txt + models/calibrator_b.joblib):
+predict() returns the calibrated probability, explain() exact TreeSHAP in log-odds of the UNCALIBRATED booster.
+If the model files or lightgbm are missing, the app falls back to the MOCK model below.
+
+The mock: the risk and the SHAP values come from: a hand-written additive model in log-odds whose shape
 follows the findings in reports/SUMMARY.md (rating, time pressure, phase, eval, sharpness of the position). Because
 it is additive, its exact (interventional) SHAP values are simply each term minus its mean over the background
 sample, so the waterfalls are true SHAP values of the mock, not decorations.
@@ -19,17 +23,20 @@ live model is added in `_load_live_model()`.
 """
 from __future__ import annotations
 
+import json
 import math
+import sys
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from .data import SAMPLE_SCORED, eval_to_win_chance, load_games
+from .data import ROOT, SAMPLE_SCORED, eval_to_win_chance, load_games
 
-# Features used by the mock (all known at the start of the turn; nothing target_*).
-FEATURES = ["player_rating", "rating_diff", "clock_start", "clock_ratio", "speed", "phase", "move_number",
+# Features used by the MOCK only (all known at the start of the turn; nothing target_*). The real model's features
+# come from models/model_card.json via LiveModel.
+MOCK_FEATURES = ["player_rating", "rating_diff", "clock_start", "clock_ratio", "speed", "phase", "move_number",
             "total_material", "material_balance", "eval_start", "n_legal_moves", "n_captures_available",
             "in_check", "king_exposure"]
 
@@ -49,9 +56,11 @@ def feature_label(name: str) -> str:
 
 
 def format_value(name: str, v) -> str:
-    """Human-readable feature value for waterfall labels."""
+    """Human-readable feature value for waterfall labels (display only, used for any model)."""
     if v is None or (isinstance(v, float) and math.isnan(v)):
         return "n/a"
+    if name == "log_clock_start":
+        return f"{float(v):.2f}"
     if name in ("clock_start", "opponent_clock", "base_seconds"):
         v = float(v)
         return f"{v:.0f}s" if v < 120 else f"{v / 60:.1f} min"
@@ -69,6 +78,8 @@ def format_value(name: str, v) -> str:
         return "yes" if bool(v) else "no"
     if isinstance(v, str):
         return v
+    if not isinstance(v, (int, float, np.integer, np.floating, bool, np.bool_)):
+        return str(v)   # e.g. pandas Categorical values
     if float(v).is_integer():
         return f"{int(v)}"
     return f"{float(v):.2f}"
@@ -107,7 +118,7 @@ class MockModel:
     """Additive log-odds model with exact SHAP. A stand-in until the trained model is plugged in."""
     name = "Mock additive model (placeholder)"
     is_mock = True
-    features = FEATURES
+    features = MOCK_FEATURES
 
     def __init__(self, background: pd.DataFrame, target_rate: float):
         bg = self._prepare(background)
@@ -209,9 +220,48 @@ class ScoredModel:
         return Explanation(self.base_value, vals.reset_index(drop=True), df.reset_index(drop=True))
 
 
+MODELS = ROOT / "models"
+
+
+class _LiveAdapter:
+    """Wraps src/live_model.LiveModel so explain() returns this module's Explanation."""
+    is_mock = False
+
+    def __init__(self, live):
+        self.live = live
+        self.name = live.name
+        self.features = list(live.features)
+
+    def predict(self, features) -> np.ndarray:
+        return np.asarray(self.live.predict(_to_frame(features)), dtype=float)
+
+    def explain(self, features) -> Explanation:
+        return self.live.explain(_to_frame(features), explanation_cls=Explanation)
+
+
+def _load_real_model():
+    """LiveModel from src/live_model.py. The booster is read from a string: on Windows, LightGBM fails to parse
+    models/lgbm_b.txt when given the file path (path with spaces), while the same text loads fine."""
+    src = str(ROOT / "src")
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    import joblib
+    import lightgbm as lgb
+    from live_model import LiveModel
+
+    card = json.loads((MODELS / "model_card.json").read_text(encoding="utf-8"))
+    booster = lgb.Booster(model_str=(MODELS / "lgbm_b.txt").read_text(encoding="utf-8"))
+    return _LiveAdapter(LiveModel(booster, joblib.load(MODELS / "calibrator_b.joblib"), card["features"]))
+
+
 def _load_live_model(background: pd.DataFrame, rate: float):
-    """Model used for arbitrary inputs. Replace with the trained model (+ a SHAP explainer) when it is ready."""
-    return MockModel(background, rate)
+    """Model used for arbitrary inputs (the simulator): the real calibrated LightGBM, or the mock as a fallback."""
+    try:
+        return _load_real_model()
+    except Exception as e:  # missing files / lightgbm not installed -> keep the app usable
+        mock = MockModel(background, rate)
+        mock.load_error = f"{type(e).__name__}: {e}"
+        return mock
 
 
 @st.cache_resource(show_spinner="Loading model...")
@@ -240,6 +290,12 @@ def score_sample() -> pd.DataFrame:
     out = moves[["game_id", "ply"]].copy()
     out["risk"] = predict(moves)
     return out
+
+
+@st.cache_data(show_spinner=False)
+def average_risk() -> float:
+    """Average predicted risk of the model over all moves of the bundled games: the reference 'average move'."""
+    return float(score_sample()["risk"].mean())
 
 
 @st.cache_data(show_spinner="Computing global SHAP importance...")

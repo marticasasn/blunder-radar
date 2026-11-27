@@ -37,7 +37,7 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
         hovertemplate="<b>%{customdata[0]}??</b><br>Risk %{y:.1%}<br>Win chance lost %{customdata[1]:.0%}<extra></extra>",
     ), row=1, col=1)
     fig.add_hline(y=base_rate, line=dict(color=T.GREEN, dash="dot", width=1.2), row=1, col=1,
-                  annotation_text=f"average move {base_rate:.1%}", annotation_position="top left",
+                  annotation_text=f"average predicted risk {base_rate:.1%}", annotation_position="top left",
                   annotation_font=dict(color=T.GREEN, size=11))
 
     # win chance area (White view)
@@ -62,38 +62,70 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
     return fig
 
 
+def _logit(p: float) -> float:
+    p = min(max(float(p), 1e-5), 1 - 1e-5)
+    return float(np.log(p / (1 - p)))
+
+
+def _fmt_pct(p: float) -> str:
+    return f"{p * 100:.2g}%"   # 0.5%, 2%, 10%, 0.02%
+
+
+RISK_TICKS = [0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9]
+
+
 def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, title: str | None = None,
-                   height: int | None = None, final_prob: float | None = None) -> go.Figure:
-    """Horizontal SHAP waterfall in log-odds; red pushes the risk up, green pushes it down."""
-    row = row.copy()
+                   height: int | None = None, calibrated: float | None = None) -> go.Figure:
+    """SHAP waterfall on the log-odds scale of the raw (uncalibrated) model, with the axis labelled as risk %.
+
+    Bars start at the model baseline (expected log-odds) and add up to the raw prediction, drawn as a marker + line.
+    If a calibrated risk is given and differs from the raw one by more than 1 point, it is drawn as a second marker."""
     top = row.head(max_features)
     rest = row.iloc[max_features:]
-    labels = list(top.label)
-    vals = list(top.shap)
+    labels, vals = list(top.label), list(top.shap)
     if len(rest):
         labels.append(f"{len(rest)} other features")
         vals.append(float(rest.shap.sum()))
     final = base_value + float(row.shap.sum())
-    p0, p1 = 1 / (1 + np.exp(-base_value)), 1 / (1 + np.exp(-final))
-    if final_prob is not None:   # e.g. a calibrated risk: label the end bar with what the risk card shows
-        p1 = float(final_prob)
+    p0, p_raw = 1 / (1 + np.exp(-base_value)), 1 / (1 + np.exp(-final))
+    end_row = "Prediction"
     fig = go.Figure(go.Waterfall(
-        orientation="h", y=labels + ["This move"], x=vals + [0], measure=["relative"] * len(vals) + ["total"],
-        base=base_value, text=[f"{v:+.2f}" for v in vals] + [f"{p1:.1%}"], textposition="outside",
-        textfont=dict(color=T.TEXT, size=12),
+        orientation="h", y=labels, x=vals, measure=["relative"] * len(vals), base=base_value,
+        text=[f"{v:+.2f}" for v in vals], textposition="outside", textfont=dict(color=T.TEXT, size=12),
         increasing=dict(marker=dict(color=T.DANGER)), decreasing=dict(marker=dict(color=T.GREEN)),
-        totals=dict(marker=dict(color=T.risk_band(p1)[1])),
         connector=dict(line=dict(color=T.GRID, width=1, dash="dot")),
         hovertemplate="%{y}<br>%{x:+.3f} log-odds<extra></extra>",
     ))
+    band_col = T.risk_band(p_raw)[1]
+    fig.add_trace(go.Scatter(
+        x=[final], y=[end_row], mode="markers+text", marker=dict(symbol="diamond", size=16, color=band_col,
+                                                                  line=dict(color=T.TEXT, width=1.5)),
+        text=[f"raw model {_fmt_pct(p_raw) if p_raw < 0.01 else f'{p_raw:.1%}'}"], textposition="middle right",
+        textfont=dict(color=T.TEXT, size=12), hovertemplate=f"Raw model prediction {p_raw:.2%}<extra></extra>"))
+    xs = [base_value, final] + list(base_value + np.cumsum(vals))
+    if calibrated is not None and abs(float(calibrated) - p_raw) > 0.01:
+        xc = _logit(calibrated)
+        xs.append(xc)
+        fig.add_trace(go.Scatter(
+            x=[xc], y=[end_row], mode="markers+text", marker=dict(symbol="circle-open", size=15, color=T.TEXT,
+                                                                   line=dict(width=2.5)),
+            text=[f"calibrated {float(calibrated):.1%}"], textposition="middle left", textfont=dict(color=T.MUTED, size=12),
+            hovertemplate=f"Calibrated risk {float(calibrated):.2%} (risk card)<extra></extra>"))
+    fig.add_vline(x=final, line=dict(color=band_col, width=2))
     fig.add_vline(x=base_value, line=dict(color=T.MUTED, width=1, dash="dash"))
     fig.add_annotation(x=base_value, y=1.0, yref="paper", yanchor="bottom", showarrow=False,
-                       text=f"baseline {p0:.1%}", font=dict(color=T.MUTED, size=11))
-    xs = base_value + np.cumsum([0] + vals)
-    lo, hi = float(min(xs.min(), final)), float(max(xs.max(), final))
-    pad = max(0.3, (hi - lo) * 0.22)
-    fig.update_xaxes(range=[lo - pad, hi + pad], title_text="Log-odds of a blunder (SHAP contributions)", zeroline=False)
-    fig.update_yaxes(automargin=True, autorange="reversed", tickfont=dict(color=T.TEXT, size=12))
+                       text=f"model baseline (log-odds) = {_fmt_pct(p0) if p0 < 0.01 else f'{p0:.1%}'}",
+                       font=dict(color=T.MUTED, size=11))
+    lo, hi = float(min(xs)), float(max(xs))
+    pad = max(0.35, (hi - lo) * 0.2)
+    rng = [lo - pad, hi + pad * 1.6]
+    ticks = [t for t in RISK_TICKS if rng[0] <= _logit(t) <= rng[1]]
+    while len(ticks) > 7:
+        ticks = ticks[::2]
+    fig.update_xaxes(range=rng, tickvals=[_logit(t) for t in ticks], ticktext=[_fmt_pct(t) for t in ticks],
+                     title_text="Blunder risk of the raw model (log-odds scale)", zeroline=False)
+    fig.update_yaxes(automargin=True, autorange="reversed", tickfont=dict(color=T.TEXT, size=12),
+                     categoryorder="array", categoryarray=labels + [end_row])
     fig.update_layout(height=height or max(320, 36 * (len(labels) + 1) + 90), showlegend=False,
                       title=title or None, margin=dict(l=12, r=24, t=62 if title else 30, b=12))
     return fig
@@ -115,7 +147,7 @@ def risk_gauge(risk: float, base_rate: float) -> go.Figure:
         gauge=dict(axis=dict(range=[0, 30], ticksuffix="%", tickcolor=T.MUTED, tickfont=dict(color=T.MUTED)),
                    bar=dict(color=colour, thickness=0.28), bgcolor=T.PANEL_2, borderwidth=0, steps=steps,
                    threshold=dict(line=dict(color=T.TEXT, width=3), thickness=0.85, value=base_rate * 100)),
-        title=dict(text=f"<b>{label} risk</b><br><span style='font-size:12px;color:{T.MUTED}'>white tick = average move ({base_rate:.1%})</span>",
+        title=dict(text=f"<b>{label} risk</b><br><span style='font-size:12px;color:{T.MUTED}'>white tick = average predicted risk ({base_rate:.1%})</span>",
                    font=dict(size=17, color=colour)),
     ))
     fig.update_layout(height=330, margin=dict(l=44, r=50, t=86, b=10))
@@ -140,10 +172,14 @@ def global_importance(imp: pd.DataFrame) -> go.Figure:
     return fig
 
 
+PALETTE = {"Logistic (a)": "#8A8784", "Logistic (b)": T.BLUE, "LightGBM (a)": "#4E7A2F", "LightGBM (b)": T.GREEN,
+           "LightGBM (b), raw": T.WARNING}
+palette = PALETTE
+
+
 def model_comparison(rows: pd.DataFrame, base_rate: float) -> go.Figure:
     """rows: model, speed, average_precision, placeholder(bool)."""
     fig = go.Figure()
-    palette = {"Logistic (a) rating + clock": T.MUTED, "Logistic (b) + board + eval": T.BLUE, "LightGBM": T.GREEN}
     for model, d in rows.groupby("model", sort=False):
         ph = bool(d.placeholder.iloc[0])
         fig.add_trace(go.Bar(
@@ -162,12 +198,32 @@ def model_comparison(rows: pd.DataFrame, base_rate: float) -> go.Figure:
     return fig
 
 
+def clock_effect(ce: pd.DataFrame) -> go.Figure:
+    """Rate ratio (clock < 30 s vs > 2 min) by phase with 95% game-bootstrap CIs, all vs balanced positions."""
+    fig = go.Figure()
+    names = {"all": "All positions", "balanced_0.2_0.8": "Balanced (win chance 20-80%)"}
+    cols = {"all": T.MUTED, "balanced_0.2_0.8": T.GREEN}
+    for sub, d in ce.groupby("subset", sort=False):
+        fig.add_trace(go.Bar(
+            x=d.phase.str.title(), y=d.rate_ratio, name=names.get(sub, sub), marker=dict(color=cols.get(sub, T.BLUE)),
+            error_y=dict(type="data", symmetric=False, array=d.ratio_boot_high - d.rate_ratio,
+                         arrayminus=d.rate_ratio - d.ratio_boot_low, color=T.TEXT, thickness=1.5, width=5),
+            text=[f"{v:.2f}×" for v in d.rate_ratio], textposition="outside", textfont=dict(color=T.TEXT),
+            customdata=np.stack([d.rate_under_30s, d.rate_over_2min, d.n_under_30s], axis=-1),
+            hovertemplate="<b>%{x}</b><br>&lt;30 s: %{customdata[0]:.1%} (n=%{customdata[2]:,.0f})<br>"
+                          "&gt;2 min: %{customdata[1]:.1%}<br>ratio %{y:.2f}<extra></extra>"))
+    fig.add_hline(y=1, line=dict(color=T.DANGER, dash="dot"), annotation_text="no clock effect",
+                  annotation_position="top left", annotation_font=dict(color=T.DANGER, size=11))
+    fig.update_yaxes(title_text="Blunder rate ratio: clock < 30 s vs > 2 min", range=[0, float(ce.ratio_boot_high.max()) * 1.2])
+    fig.update_layout(barmode="group", height=380, legend=dict(y=1.02, yanchor="bottom"), margin=dict(l=16, r=16, t=60, b=16))
+    return fig
+
+
 def calibration(cal: pd.DataFrame) -> go.Figure:
     """cal: model, speed, mean_pred, observed_rate, placeholder."""
     speeds = sorted(cal.speed.unique())
     fig = make_subplots(rows=1, cols=len(speeds), subplot_titles=[s.title() for s in speeds], shared_yaxes=True,
                         horizontal_spacing=0.06)
-    palette = {"Logistic (a) rating + clock": T.MUTED, "Logistic (b) + board + eval": T.BLUE, "LightGBM": T.GREEN}
     for j, s in enumerate(speeds, start=1):
         for model, d in cal[cal.speed == s].groupby("model", sort=False):
             ph = bool(d.placeholder.iloc[0])

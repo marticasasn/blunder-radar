@@ -106,7 +106,7 @@ def risk_card(risk: float, base_rate: float, actual_blunder: int | None, drop: f
     return (f'<div class="br-risk compact"><div class="br-small">BLUNDER RISK AT THE START OF THE TURN</div>'
             f'<div style="display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap">'
             f'<div class="big" style="color:{colour}">{risk:.1%}</div>'
-            f'<div class="band" style="color:{colour}">{label} risk · {ratio:.1f}× the average move</div></div>'
+            f'<div class="band" style="color:{colour}">{label} risk · {ratio:.1f}× the average move ({base_rate:.1%})</div></div>'
             f'<div class="br-meter"><div style="width:{width:.1f}%;background:{colour}"></div></div>'
             f'<div>{outcome}</div></div>')
 

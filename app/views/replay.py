@@ -5,7 +5,7 @@ from blunder_radar import board as B
 from blunder_radar import charts as C
 from blunder_radar import theme as T
 from blunder_radar.data import game_label, load_games, pick_demo_game, replay_game
-from blunder_radar.model import explain, load_model, score_sample
+from blunder_radar.model import average_risk, explain, load_model, score_sample
 
 
 def _model_banner(model):
@@ -31,7 +31,7 @@ def render():
     model = load_model()
     scores = score_sample()
     moves = moves.assign(risk=scores["risk"].to_numpy())
-    base_rate = float(moves["target_blunder"].mean())
+    avg_risk = average_risk()   # reference "average move": mean predicted risk over the bundled moves
 
     # ---------- sidebar: game picker ----------
     with st.sidebar:
@@ -80,7 +80,7 @@ def render():
 
     flipped = st.session_state.get("flip", False)
     show_arrow = st.session_state.get("show_arrow", True)
-    left, right = st.columns([5, 9], gap="medium")
+    left, right = st.columns([5, 8], gap="medium")
     with left:
         bd = rp.boards[ply - 1]
         lastmove = rp.moves[ply - 2] if ply >= 2 else None
@@ -102,14 +102,14 @@ def render():
         st.markdown('<div class="br-left">' + strips[top] + B.board_with_bar(svg, B.eval_bar(wc_white, ev_white, flipped))
                     + strips[bottom] + '</div>', unsafe_allow_html=True)
 
-        b1, b2, b3, b4, b5, b6 = st.columns([1, 1, 1, 1, 2.3, 0.9], gap="small")
+        b1, b2, b3, b4, b5, b6 = st.columns([1, 1, 1, 1, 2.6, 0.9], gap="small")
         b1.button("⏮", on_click=_set_ply, args=(1,), width="stretch", help="First move")
         b2.button("◀", on_click=_set_ply, args=(max(1, ply - 1),), width="stretch", help="Previous move")
         b3.button("▶", on_click=_set_ply, args=(min(n, ply + 1),), width="stretch", help="Next move", type="primary")
         b4.button("⏭", on_click=_set_ply, args=(n,), width="stretch", help="Last move")
         blunder_plies = sorted(gm.loc[gm.target_blunder == 1, "ply"].tolist())
         nxt_bl = next((p for p in blunder_plies if p > ply), blunder_plies[0] if blunder_plies else None)
-        b5.button("Next blunder ⚠", on_click=_set_ply, args=(nxt_bl or ply,), disabled=not blunder_plies,
+        b5.button("Next blunder", icon=":material/warning:", on_click=_set_ply, args=(nxt_bl or ply,), disabled=not blunder_plies,
                   width="stretch")
         with b6.popover("", icon=":material/settings:", width="stretch", help="Board options"):
             st.toggle("Flip board", key="flip")
@@ -121,12 +121,14 @@ def render():
         st.markdown(f"<div class='br-movehead'>{move_no} <span class='br-small'>· {side_to_move.title()} to move · "
                     f"ply {ply} of {n}</span></div>", unsafe_allow_html=True)
         if have:
-            st.markdown(B.risk_card(float(r.risk), base_rate, int(r.target_blunder), float(r.target_drop)),
+            st.markdown(B.risk_card(float(r.risk), avg_risk, int(r.target_blunder), float(r.target_drop)),
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
-            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=8, height=430, final_prob=float(r.risk),
+            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=10, height=500, calibrated=float(r.risk),
                                              title="Why this risk? SHAP explanation (red raises it, green lowers it)"),
                             width="stretch", config=T.PLOTLY_CONFIG)
+            st.caption("SHAP contributions are in log-odds of the raw model; the risk card shows the calibrated probability. "
+                       "The dashed line is the model baseline (mean log-odds), which is lower than the average predicted risk.")
         else:
             st.markdown('<div class="br-card"><h4>Not analysed</h4><span class="br-muted">This ply has no engine eval '
                         'or clock in the source data, so it was left out of the dataset (≈0.5% of plies).</span></div>',
@@ -135,7 +137,7 @@ def render():
     st.markdown("### Risk timeline")
     tl, ml = st.columns([8, 3], gap="medium")
     with tl:
-        st.plotly_chart(C.risk_timeline(gm, ply, base_rate, n), width="stretch", config=T.PLOTLY_CONFIG)
+        st.plotly_chart(C.risk_timeline(gm, ply, avg_risk, n), width="stretch", config=T.PLOTLY_CONFIG)
     with ml:
         risk_by_ply = dict(zip(gm.ply, gm.risk))
         st.markdown(B.move_list(rp.sans, risk_by_ply, set(blunder_plies), ply), unsafe_allow_html=True)

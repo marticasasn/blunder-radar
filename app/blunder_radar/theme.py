@@ -58,7 +58,7 @@ CSS = f"""
 
 html, body, [class*="css"] {{ font-family: {FONT}; }}
 h1, h2, h3, h4 {{ font-family: {FONT} !important; font-weight: 800 !important; letter-spacing: -0.01em; color: {TEXT}; }}
-.block-container {{ padding-top: 1.4rem; padding-bottom: 2rem; max-width: 1560px; }}
+.block-container {{ padding: 1.1rem 1.4rem 2rem 1.4rem !important; max-width: none !important; }}
 
 /* Buttons: chess.com-like chunky green */
 .stButton > button, .stDownloadButton > button {{
@@ -165,7 +165,7 @@ section[data-testid="stSidebar"] {{ border-right: 1px solid {PANEL_2}; }}
               background:{PANEL}; border-radius:12px; padding:.45rem .8rem; margin-bottom:.2rem; }}
 .br-gamebar .t {{ font-weight:800; color:{TEXT}; margin-right:.4rem; }}
 .br-gamebar .br-pill {{ margin-bottom:0; }}
-.br-left {{ max-width: 484px; }}
+.br-left {{ max-width: 620px; }}
 .br-left .br-player {{ padding:.32rem .6rem; margin:.25rem 0; }}
 .br-left .br-clock {{ font-size:1.05rem; padding:.12rem .55rem; }}
 .br-left .br-board {{ gap:8px; }}
@@ -177,7 +177,12 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 
 /* Sidebar footer: never clipped */
 [data-testid="stSidebarContent"] {{ padding-bottom: 2.5rem; }}
-[data-testid="stSidebarUserContent"] {{ padding-bottom: 2rem; }}
+[data-testid="stSidebarUserContent"] {{ padding: .5rem 1rem 2rem 1rem; }}
+[data-testid="stSidebarHeader"] {{ padding: 1rem 1rem .5rem 1rem; }}
+[data-testid="stSidebarNav"] {{ padding-left: .25rem; padding-right: .25rem; }}
+/* buttons never truncate their label */
+.stButton > button {{ white-space: nowrap; padding-left: .6rem; padding-right: .6rem; }}
+.stButton > button p {{ white-space: nowrap; overflow: visible; text-overflow: clip; }}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{ white-space: normal; overflow: visible; word-break: break-word; }}
 
 /* Slider accent */

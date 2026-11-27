@@ -31,8 +31,20 @@ Theme: `.streamlit/config.toml` (palette) + `app/blunder_radar/theme.py` (custom
 
 `features` can be a dict, a Series or a DataFrame with the feature columns of `moves.parquet`.
 
-**The risk and the SHAP values are mocked for now.** `MockModel` is an additive log-odds model, so its SHAP values
-are exact. To plug in the real model, write `data/processed/sample_games_scored.parquet` with one row per move:
+**Model.** The app uses the calibrated LightGBM (b):
+- the replay page reads the stored predictions + SHAP in `data/processed/sample_games_scored.parquet`;
+- the simulator uses the live model from `src/live_model.py` (`models/lgbm_b.txt`, `models/calibrator_b.joblib`,
+  `models/model_card.json`), loaded in `_load_live_model()`. The booster is read from a string because LightGBM fails
+  to parse the file path on Windows here.
+
+`predict()` returns the **calibrated** probability. `explain()` returns exact TreeSHAP in log-odds of the **raw**
+booster, so `sigmoid(base + sum(shap))` can differ from the calibrated risk by a few points. The waterfall is drawn on the
+raw scale and shows the calibrated value too when they differ by more than 1 point. The "average move" reference is the
+mean predicted risk over the bundled moves (`average_risk()`), not the model baseline `sigmoid(mean log-odds)`.
+If the model files or lightgbm are missing, the app falls back to `MockModel`, an additive log-odds model with exact
+SHAP, and shows a "Preview model" banner.
+
+Scored file format, one row per move:
 
 ```
 game_id, ply                  keys (same as sample_games.parquet)
@@ -41,7 +53,5 @@ shap_base_value               SHAP expected value (log-odds), same on every row
 shap_<feature>                one SHAP value (log-odds) per feature
 ```
 
-`load_model()` picks it up automatically for the bundled games. The simulator needs a live model: replace
-`_load_live_model()` in `model.py` (for example a joblib LightGBM plus `shap.TreeExplainer`). A LightGBM entry in
-`reports/baseline_metrics.json` (a key containing `lgbm` or `lightgbm`, with the same structure as the logistic
-models) appears automatically on the About page.
+The About page reads `reports/model_metrics.json`, `reports/robustness_model.json`,
+`tableau/clock_effect_by_phase.csv` and the figures in `reports/figures/`.

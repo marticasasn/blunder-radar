@@ -7,7 +7,7 @@ import streamlit as st
 from blunder_radar import charts as C
 from blunder_radar import theme as T
 from blunder_radar.data import load_games
-from blunder_radar.model import explain, load_model, predict
+from blunder_radar.model import average_risk, explain, load_model, predict
 
 TIME_CONTROLS = {"blitz": ["3+0", "3+2", "5+0", "5+3"], "rapid": ["10+0", "10+5", "15+10"]}
 PHASE_MATERIAL = {"opening": 76, "middlegame": 58, "endgame": 26}
@@ -79,7 +79,7 @@ def _sensitivity(feat: dict, key: str, grid, label: str, fmt: str, current) -> g
 def render():
     moves, _ = load_games()
     model = load_model()
-    base_rate = float(moves["target_blunder"].mean())
+    base_rate = average_risk()   # mean predicted risk over the bundled moves = the "average move"
     for k, v in DEFAULTS.items():
         st.session_state.setdefault(k, v)
 
@@ -137,14 +137,16 @@ def render():
             label, colour = T.risk_band(risk)
             odds = risk / base_rate
             st.markdown(
-                T.kpi("Compared with an average move", f"{odds:.1f}×", f"average move in the sample: {base_rate:.1%}")
+                T.kpi("Compared with an average move", f"{odds:.1f}×", f"average predicted risk over the sample moves: {base_rate:.1%}")
                 + "<div style='height:.7rem'></div>"
                 + T.kpi("Expected blunders", f"{risk * 40:.1f}", "if every one of 40 moves looked like this one")
                 + "<div style='height:.7rem'></div>"
                 + T.kpi("Band", f"<span style='color:{colour}'>{label}</span>", "Low < 3% · Moderate < 6% · High < 12%"),
                 unsafe_allow_html=True)
-        st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, title="What drives this risk (SHAP)"),
+        st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, title="What drives this risk (SHAP)", calibrated=risk),
                         width="stretch", config=T.PLOTLY_CONFIG)
+        st.caption("SHAP contributions are in log-odds of the raw model; the gauge shows the calibrated probability. "
+                   "The dashed line is the model baseline (mean log-odds), which is lower than the average predicted risk.")
 
         st.markdown("#### What if...")
         t1, t2, t3 = st.tabs(["...the clock changes", "...the eval changes", "...the rating changes"])

@@ -1,4 +1,7 @@
-# Extra packages for the Streamlit app (on top of ../requirements.txt).
+# Extra packages for the Streamlit app (on top of ../requirements.txt, which already pins joblib and scikit-learn
+# needed to load models/calibrator_b.joblib).
 # Install: pip install -r requirements.txt -r app/requirements-app.txt
 streamlit==1.67.0
 plotly==7.2.0
+lightgbm==4.7.0
+joblib==1.6.0
