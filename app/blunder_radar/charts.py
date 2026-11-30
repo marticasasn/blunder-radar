@@ -18,7 +18,7 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
     d = g_moves.sort_values("ply")
     d = d.assign(move_label=[f"{(p + 1) // 2}{'.' if s == 'white' else '...'} {san}" for p, s, san in zip(d.ply, d.side, d.san)],
                  wc_white=np.where(d.side == "white", d.win_chance_start, 1 - d.win_chance_start))
-    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.68, 0.32], vertical_spacing=0.06)
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.68, 0.32], vertical_spacing=0.11)
 
     for side, colour, sym in (("white", T.BOARD_LIGHT, "circle"), ("black", T.MUTED, "circle-open")):
         s = d[d.side == side]
@@ -57,8 +57,8 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
     fig.update_yaxes(showgrid=False, row=2, col=1)
     fig.update_xaxes(range=[0.5, n_plies + 0.5], row=1, col=1)
     fig.update_xaxes(title_text="Ply (half-move)", row=2, col=1)
-    fig.update_layout(height=380, margin=dict(l=12, r=12, t=36, b=12), hovermode="closest",
-                      legend=dict(y=1.08, x=0, orientation="h"))
+    fig.update_layout(height=252, margin=dict(l=12, r=12, t=29, b=12), hovermode="closest",
+                      legend=dict(y=1.05, x=0, orientation="h"))
     return fig
 
 

@@ -125,7 +125,7 @@ section[data-testid="stSidebar"] {{ border-right: 1px solid {PANEL_2}; }}
 .br-evalbar .white {{ background:#FFFFFF; margin-top:auto; transition: height .25s ease; }}
 .br-evalbar .lbl {{ position:absolute; left:0; right:0; text-align:center; font-size:.62rem; font-weight:800; }}
 
-.br-moves {{ background:{PANEL}; border-radius:14px; padding:.4rem; max-height: 430px; overflow-y:auto; }}
+.br-moves {{ background:{PANEL}; border-radius:14px; padding:.4rem; max-height: 204px; overflow-y:auto; }}
 .br-moves table {{ width:100%; border-collapse:collapse; font-size:.9rem; }}
 .br-moves td {{ padding:.22rem .45rem; border-radius:6px; }}
 .br-moves td.num {{ color:{MUTED}; width:2.4rem; text-align:right; padding-right:.6rem; }}
@@ -170,6 +170,7 @@ section[data-testid="stSidebar"] {{ border-right: 1px solid {PANEL_2}; }}
 .br-left .br-clock {{ font-size:1.05rem; padding:.12rem .55rem; }}
 .br-left .br-board {{ gap:8px; }}
 .br-movehead {{ font-weight:800; font-size:1.25rem; color:{TEXT}; margin:.1rem 0 .35rem 0; }}
+.br-section-title {{ color:{TEXT}; font-size:1.2rem; font-weight:800; line-height:1.4; padding:.3rem 0 .1rem; }}
 .br-risk.compact {{ padding:.65rem .95rem; margin-bottom:.5rem; }}
 .br-risk.compact .big {{ font-size:2.1rem; }}
 .br-risk.compact .br-meter {{ margin:.4rem 0 .3rem 0; height:8px; }}

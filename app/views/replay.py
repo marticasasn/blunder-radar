@@ -18,8 +18,8 @@ def _model_banner(model):
 
 DEMO = "__demo__"
 INFO = ("Step through a real game. At every turn the radar estimates the risk that the move about to be played is a "
-        "blunder (losing at least 20 points of win chance), using only what the player knew before moving. "
-        "The SHAP waterfall shows which features push that risk up (red) or down (green) compared with the average move.")
+        "blunder (losing at least 20 points of win chance), using the position, clocks and ratings at the start of the turn. "
+        "The SHAP waterfall shows which features raise (red) or lower (green) the raw score from the model baseline.")
 
 
 def _set_ply(v):
@@ -80,7 +80,7 @@ def render():
 
     flipped = st.session_state.get("flip", False)
     show_arrow = st.session_state.get("show_arrow", True)
-    left, right = st.columns([5, 8], gap="medium")
+    left, right = st.columns([4, 9], gap="medium")
     with left:
         bd = rp.boards[ply - 1]
         lastmove = rp.moves[ply - 2] if ply >= 2 else None
@@ -124,7 +124,7 @@ def render():
             st.markdown(B.risk_card(float(r.risk), avg_risk, int(r.target_blunder), float(r.target_drop)),
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
-            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=10, height=500, calibrated=float(r.risk),
+            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=9, height=382, calibrated=float(r.risk),
                                              title="Why this risk? SHAP explanation (red raises it, green lowers it)"),
                             width="stretch", config=T.PLOTLY_CONFIG)
             st.caption("SHAP contributions are in log-odds of the raw model; the risk card shows the calibrated probability. "
@@ -134,7 +134,7 @@ def render():
                         'or clock in the source data, so it was left out of the dataset (≈0.5% of plies).</span></div>',
                         unsafe_allow_html=True)
 
-    st.markdown("### Risk timeline")
+    st.markdown('<div class="br-section-title" role="heading" aria-level="3">Risk timeline</div>', unsafe_allow_html=True)
     tl, ml = st.columns([8, 3], gap="medium")
     with tl:
         st.plotly_chart(C.risk_timeline(gm, ply, avg_risk, n), width="stretch", config=T.PLOTLY_CONFIG)
@@ -149,6 +149,6 @@ def render():
     with st.expander("Model inputs for this turn"):
         if have:
             cols = [c for c in getattr(model, "features", []) if c in gm.columns]
-            st.dataframe(gm[gm.ply == ply][cols].T.rename(columns=lambda _: "value"), width="stretch")
+            st.dataframe(r[cols].astype("string").to_frame("Value"), width="stretch")
         else:
             st.write("No data for this ply.")
