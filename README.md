@@ -31,7 +31,7 @@ streamlit run app/streamlit_app.py
 ```
 
 The app opens at http://localhost:8501. On macOS, LightGBM needs OpenMP: `brew install libomp` if the import fails.
-Unit tests: `python -m pytest -q tests`.
+Unit tests: `python -m pytest -q tests`. To regenerate the EDA notebook, also `pip install -r requirements-notebook.txt`.
 
 ## Where each component lives
 

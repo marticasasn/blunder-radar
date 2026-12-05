@@ -1,0 +1,6 @@
+# Only needed to regenerate and execute notebooks/01_eda.ipynb (python src/make_eda_notebook.py).
+# Kept apart from requirements.txt: ipykernel pulls in debugpy, whose very long file paths make pip fail on Windows
+# when the project sits in a deep folder without long-path support.
+nbformat==5.11.1
+nbconvert==7.17.2
+ipykernel==7.4.0
