@@ -101,7 +101,7 @@ def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, 
     fig.add_trace(go.Scatter(
         x=[final], y=[end_row], mode="markers+text", marker=dict(symbol="diamond", size=16, color=band_col,
                                                                   line=dict(color=T.TEXT, width=1.5)),
-        text=[f"raw model {_fmt_pct(p_raw) if p_raw < 0.01 else f'{p_raw:.1%}'}"], textposition="middle right",
+        text=[f"raw model {_fmt_pct(p_raw) if p_raw < 0.01 else f'{p_raw:.1%}'}"], textposition="middle right", cliponaxis=False,
         textfont=dict(color=T.TEXT, size=12), hovertemplate=f"Raw model prediction {p_raw:.2%}<extra></extra>"))
     xs = [base_value, final] + list(base_value + np.cumsum(vals))
     if calibrated is not None and abs(float(calibrated) - p_raw) > 0.01:
@@ -129,7 +129,7 @@ def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, 
     fig.update_yaxes(automargin=True, autorange="reversed", tickfont=dict(color=T.TEXT, size=12),
                      categoryorder="array", categoryarray=labels + [end_row])
     fig.update_layout(height=height or max(320, 36 * (len(labels) + 1) + 90), showlegend=False,
-                      title=title or None, margin=dict(l=12, r=24, t=62 if title else 30, b=12))
+                      title=title or None, margin=dict(l=12, r=48, t=62 if title else 30, b=12))
     return fig
 
 

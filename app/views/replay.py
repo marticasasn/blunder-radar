@@ -43,7 +43,7 @@ def positions_to_revisit(gm, n: int = 5):
     return [(r, R.reasons_from_row(ex.row(i))) for i, (_, r) in enumerate(pick.iterrows())]
 
 
-def _revisit_panel(gm, sans, ply):
+def _revisit_panel(gm, sans, ply, boards):
     items = positions_to_revisit(gm)
     if not items:
         st.caption("No analysed moves in this game.")
@@ -55,12 +55,13 @@ def _revisit_panel(gm, sans, ply):
         _, col = T.risk_band(float(r.risk))
         tag = (f'<span style="color:{T.DANGER}">blunder, {-float(r.target_drop) * 100:+.0f} pts</span>'
                if r.target_blunder == 1 else "high predicted risk")
-        c1, c2 = st.columns([1.25, 4], gap="small", vertical_alignment="center")
+        c1, c2, c3 = st.columns([1.25, 4, 0.9], gap="small", vertical_alignment="center")
         c1.button(lab, key=f"rv_{p}", on_click=_set_ply, args=(p,), width="stretch",
                   type="primary" if p == ply else "secondary")
         c2.markdown(f'<div class="br-rv"><div class="top">{side} · {fmt_clock(r.clock_start)} left · '
                     f'<span style="color:{col}">risk {T.fmt_risk(r.risk)}</span> · {tag}</div>'
                     f'<div class="why" title="{R.sentence(reasons)}">{R.sentence(reasons)}</div></div>', unsafe_allow_html=True)
+        c3.markdown(B.lichess_link(boards[p - 1], "Lichess ↗"), unsafe_allow_html=True)
 
 
 def render():
@@ -137,7 +138,8 @@ def render():
         strips = {c: B.player_strip(c, int(game[f"{c}_elo"]), clocks[c], c == side_to_move, int(game[f"{c}_blunders"]))
                   for c in ("white", "black")}
         st.markdown('<div class="br-left">' + strips[top] + B.board_with_bar(svg, B.eval_bar(wc_white, ev_white, flipped))
-                    + strips[bottom] + '</div>', unsafe_allow_html=True)
+                    + strips[bottom] + '<div class="br-boardkey"><span class="sq"></span>yellow = previous move · '
+                    '<span class="ar">➜</span> arrow = move played next</div></div>', unsafe_allow_html=True)
 
         ctl = st.container(key="replay_ctl")   # playback row: compact padding on small screens (theme.py)
         b1, b2, b3, b4, b5, b6 = ctl.columns([0.85, 0.85, 0.85, 0.85, 3.1, 0.9], gap="small")
@@ -156,10 +158,13 @@ def render():
 
     with right:
         move_no = f"{(ply + 1) // 2}{'.' if side_to_move == 'white' else '...'} {rp.sans[ply - 1]}"
-        st.markdown(f"<div class='br-movehead'>{move_no} <span class='br-small'>· {side_to_move.title()} to move · "
-                    f"ply {ply} of {n}</span></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='br-movehead'>Start of {side_to_move.title()}'s turn {(ply + 1) // 2} "
+                    f"<span class='br-small'>· ply {ply} of {n}</span>"
+                    f"<div class='br-nextmove'>Move played next: <b>{move_no}</b> (the arrow on the board) · "
+                    f"{B.lichess_link(rp.boards[ply - 1])}</div></div>",
+                    unsafe_allow_html=True)
         if have:
-            st.markdown(B.risk_card(float(r.risk), avg_risk, int(r.target_blunder), float(r.target_drop)),
+            st.markdown(B.risk_card(float(r.risk), avg_risk, int(r.target_blunder), float(r.target_drop), move_no),
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
             wf = C.shap_waterfall(ex.row(0), ex.base_value, max_features=9, calibrated=float(r.risk))
@@ -184,7 +189,7 @@ def render():
     with ml:
         t_rv, t_ml, t_in = st.tabs(["Positions to revisit", "Move list", "Model inputs"])
     with t_rv, st.container(key="rv_panel"):
-        _revisit_panel(gm, rp.sans, ply)
+        _revisit_panel(gm, rp.sans, ply, rp.boards)
     with t_ml:
         risk_by_ply = dict(zip(gm.ply, gm.risk))
         st.markdown(B.move_list(rp.sans, risk_by_ply, set(blunder_plies), ply), unsafe_allow_html=True)

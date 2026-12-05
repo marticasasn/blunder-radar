@@ -34,6 +34,14 @@ GROUP_NAMES = {"clock": "your clock", "opp_clock": "the opponent's clock", "rati
                "total_material": "the material on the board", "legal": "the number of legal moves",
                "captures": "the captures available", "check": "being in check", "king": "king exposure"}
 
+# Plain words for a feature group as a "main reason" in a sentence (Key findings Q3)
+GROUP_PLAIN = {"clock": "time pressure", "opp_clock": "the opponent's clock", "rating": "the player's rating",
+               "opponent": "the rating gap", "time_control": "the time control", "phase": "the game phase",
+               "move_number": "how far into the game", "eval": "how the position stood (engine eval)",
+               "material_balance": "the material balance", "total_material": "how much material was left",
+               "legal": "how many options there were", "captures": "how sharp the position was",
+               "check": "being in check", "king": "king safety"}
+
 
 def group_shap(shap: Mapping[str, float]) -> dict[str, float]:
     """Sum SHAP values per feature group."""
@@ -93,13 +101,15 @@ def phrase(group: str, v: Mapping) -> str:
                 "endgame": "endgame"}.get(p, p)
     if group == "move_number":
         n = _num(g("move_number"))
-        return f"move {n:.0f}, deep into the game" if n >= 40 else f"move {n:.0f}"
+        if n <= 10:
+            return f"early in the game (move {n:.0f})"
+        return f"late in the game (move {n:.0f})" if n >= 20 else f"move {n:.0f}"
     if group == "eval":
         e = _num(g("eval_start"), 0.0)
         if e >= 1.5:
-            return f"you were clearly better ({e:+.1f})"
+            return f"you were clearly better ({e:+.1f}), so more to lose"
         if e >= 0.5:
-            return f"you were better ({e:+.1f})"
+            return f"you were better ({e:+.1f}), so more to lose"
         if e > -0.5:
             return f"balanced position ({e:+.1f})"
         if e > -1.5:
@@ -107,7 +117,10 @@ def phrase(group: str, v: Mapping) -> str:
         return f"you were losing ({e:+.1f})"
     if group == "material_balance":
         m = _num(g("material_balance"), 0.0)
-        return f"up {m:.0f} in material" if m > 0 else f"down {-m:.0f} in material" if m < 0 else "material level"
+        if m == 0:
+            return "material level"
+        k = abs(m)
+        return f"{'up' if m > 0 else 'down'} {k:.0f} pawn{'s' if k != 1 else ''} in material"
     if group == "total_material":
         m = _num(g("total_material"))
         if m >= 60:

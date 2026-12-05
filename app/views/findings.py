@@ -131,25 +131,31 @@ def _q3():
     for i in range(len(top)):
         for g, s in R.group_shap(dict(zip(ex.values.columns, ex.values.iloc[i]))).items():
             totals[g] = totals.get(g, 0.0) + max(s, 0.0)
-    drivers = [R.GROUP_NAMES.get(g, g) for g, _ in sorted(totals.items(), key=lambda kv: -kv[1])[:3]]
+    top_groups = [g for g, _ in sorted(totals.items(), key=lambda kv: -kv[1])[:3]]
+    drivers = [R.GROUP_PLAIN.get(g, g) for g in top_groups]
     imp = global_importance()
     imp_g = imp.assign(group=imp.feature.map(lambda f: R.GROUP_OF.get(f, f))).groupby("group").mean_abs_shap.sum()
     lo, hi = float(top.risk.min()), float(top.risk.max())
     n_bl = int(top.target_blunder.sum())
     what = f"{n_bl} real blunder{'s' if n_bl != 1 else ''}" if n_bl == len(top) else f"{len(top)} riskiest turns"
 
+    mult = float(top.risk.mean()) / avg
+    mult_txt = f"{mult:.0f}×" if abs(mult - round(mult)) < 0.25 else f"{mult:.1f}×"
+    seen = "saw these blunders coming" if mult >= 1.5 else "gave these moves"
     _question(3, "Which features make a specific position risky?",
-              f"Each position gets its own explanation. On the demo game's {what} the model gave {T.fmt_risk(lo)} to {T.fmt_risk(hi)} "
-              f"risk ({T.fmt_mult(lo / avg)} to {T.fmt_mult(hi / avg)} the average move), driven mostly by {', '.join(drivers[:-1])} "
-              f"and {drivers[-1]}; across all moves, {R.GROUP_NAMES[imp_g.idxmax()]} matters most.")
+              f"The model {seen}: it gave the demo game's {what} about {mult_txt} the average risk. "
+              f"Main reasons: {', '.join(drivers[:-1])}, and {drivers[-1]}.")
+    st.markdown('<div class="br-small br-qnote">Each card: the position before the move, the risk the model gave it, '
+                'what actually happened, and the 3 factors that raised the risk most.</div>', unsafe_allow_html=True)
     _kpis([("Model risk on these blunders", f"{T.fmt_risk(lo)} → {T.fmt_risk(hi)}",
             f"{T.fmt_mult(lo / avg)} to {T.fmt_mult(hi / avg)} the average move ({avg:.1%})"),
            ("Blunders under 30 s", f"{int((top.clock_start < 30).sum())} of {len(top)} under 30 s",
             "time pressure, as in Q1"),
            ("Strongest driver overall", R.GROUP_NAMES[imp_g.idxmax()].capitalize(),
             "largest mean |SHAP| over the sample moves")])
-    cols = st.columns(3, gap="medium")
-    for col, (r, reasons) in zip(cols, picked):
+    st.markdown('<div style="height:.5rem"></div>', unsafe_allow_html=True)   # cards get their own space below the KPIs
+    cols = st.container(key="kf_cards").columns(3, gap="medium")
+    for i, (col, (r, reasons)) in enumerate(zip(cols, picked)):
         ply = int(r.ply)
         side = "white" if ply % 2 == 1 else "black"
         label = _move_label(ply, rp.sans)
@@ -158,18 +164,22 @@ def _q3():
                           bool(r.target_blunder), flipped=(side == "black"), size=300)
         items = "".join(f"<li>{p}</li>" for p, _ in reasons) or "<li>no feature raises the risk</li>"
         change = -float(r.target_drop) * 100
-        outcome = T.pill(f"win chance {change:+.0f} pts" + (", BLUNDER" if r.target_blunder == 1 else ""),
+        outcome = T.pill(f"{change:+.0f} pts · " + ("BLUNDER" if r.target_blunder == 1 else "no blunder"),
                          "danger" if r.target_blunder == 1 else "green")
-        with col, st.container(border=True):
+        with col, st.container(border=True, key=f"kf_card_{i}"):
             st.markdown(
                 f'<div class="br-mini"><div class="brd">{svg}</div><div class="info">'
                 f'<div class="mv">{label}</div><div class="br-small">{side.title()} to move · {_clock(r.clock_start)} left</div>'
                 f'<div class="risk" style="color:{colour}">{T.fmt_risk(r.risk)}</div><div class="br-small">{band} risk (calibrated)</div>'
+                f'<div class="br-small" style="margin-top:.35rem">What happened (win chance):</div>'
                 f'<div style="margin:.35rem 0">{outcome}</div>'
                 f'</div></div><div class="br-small" style="margin-top:.5rem">WHY: TOP 3 REASONS (SHAP)</div>'
                 f'<ul class="br-reasons">{items}</ul>', unsafe_allow_html=True)
-            if st.button("Open in Game replay", key=f"kf_open_{ply}", icon=":material/replay:", width="stretch"):
-                open_in_replay(ply, DEMO, gid)
+            with st.container(key=f"kf_btns_{i}", gap="small"):
+                if st.button("Open in Game replay", key=f"kf_open_{ply}", icon=":material/replay:", width="stretch"):
+                    open_in_replay(ply, DEMO, gid)
+                st.link_button("Analyse on Lichess ↗", B.lichess_url(rp.boards[ply - 1]), width="stretch",
+                               help="Open this position on the Lichess analysis board (new tab)")
     peak = gm.loc[gm.risk.idxmax()]
     if int(peak.target_blunder) != 1:
         st.markdown(f'<div class="br-small" style="margin:.3rem 0 1rem 0">The highest-risk turn of this game '

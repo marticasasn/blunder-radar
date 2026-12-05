@@ -33,6 +33,17 @@ def board_svg(board: chess.Board, lastmove: chess.Move | None, next_move: chess.
                            arrows=arrows, check=check, size=size, colors=BOARD_COLORS, coordinates=True)
 
 
+def lichess_url(board: chess.Board) -> str:
+    """Lichess analysis board for this position (no engine in the app), seen from the side to move."""
+    side = "white" if board.turn == chess.WHITE else "black"
+    return f"https://lichess.org/analysis/{board.fen().replace(' ', '_')}?color={side}"
+
+
+def lichess_link(board: chess.Board, text: str = "Analyse on Lichess ↗") -> str:
+    return (f'<a class="br-lichess" href="{lichess_url(board)}" target="_blank" rel="noopener" '
+            f'title="Open this position on the Lichess analysis board (new tab)">{text}</a>')
+
+
 def eval_bar(white_win_chance: float, eval_white: float, flipped: bool = False) -> str:
     pct = max(2.0, min(98.0, white_win_chance * 100))
     txt = f"{abs(eval_white):.1f}" if abs(eval_white) < 9.95 else "10+"
@@ -87,23 +98,26 @@ def move_list(sans: list[str], risk_by_ply: dict[int, float], blunder_plies: set
     return f'<div class="br-moves"><table>{"".join(rows)}</table></div>'
 
 
-def actual_chip(actual_blunder: int, drop: float) -> str:
-    """Real change in the mover's win chance, in points with one decimal."""
+def actual_chip(actual_blunder: int, drop: float, move: str | None = None) -> str:
+    """What the move played actually did to the mover's win chance, in points with one decimal."""
     change = -float(drop) * 100
     if abs(change) < 0.05:
         change = 0.0
-    txt = f"{change:+.1f} pts" if change else "0.0 pts"
+    who = html.escape(move) if move else "the move"
+    txt = (f"lost {-change:.1f} pts" if change < 0 else f"gained {change:.1f} pts" if change > 0
+           else "kept the win chance")
     if actual_blunder:
-        return T.pill(f"Actual: {txt}, BLUNDER", "danger")
-    return T.pill(f"Actual: {txt}, no blunder", "warn" if change <= -10 else "green")
+        return T.pill(f"What happened: {who} {txt}, BLUNDER", "danger")
+    return T.pill(f"What happened: {who} {txt}, no blunder", "warn" if change <= -10 else "green")
 
 
-def risk_card(risk: float, base_rate: float, actual_blunder: int | None, drop: float | None) -> str:
+def risk_card(risk: float, base_rate: float, actual_blunder: int | None, drop: float | None,
+              move: str | None = None) -> str:
     label, colour = T.risk_band(risk)
     ratio = risk / base_rate if base_rate else float("nan")
     width = min(100.0, risk / 0.25 * 100)
-    outcome = actual_chip(actual_blunder, drop) if actual_blunder is not None and drop is not None else ""
-    return (f'<div class="br-risk compact"><div class="br-small">BLUNDER RISK AT THE START OF THE TURN</div>'
+    outcome = actual_chip(actual_blunder, drop, move) if actual_blunder is not None and drop is not None else ""
+    return (f'<div class="br-risk compact"><div class="br-small">Risk that the next move is a blunder (before moving)</div>'
             f'<div style="display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap">'
             f'<div class="big" style="color:{colour}">{T.fmt_risk(risk)}</div>'
             f'<div class="band" style="color:{colour}">{label} risk · {T.fmt_mult(ratio)} the average move ({base_rate:.1%})</div></div>'

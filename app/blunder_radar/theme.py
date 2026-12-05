@@ -197,9 +197,9 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{ white-space: normal; overflow: visible; word-break: break-word; }}
 
 /* Game replay sizes follow the viewport height: same as before at 1080 px, smaller on laptops */
-.br-left {{ max-width: min(620px, calc(100vh - 470px)); }}
-.st-key-wf_box {{ flex:none !important; height: clamp(270px, calc(100vh - 612px), 440px) !important; }}
-.st-key-tl_box {{ flex:none !important; height: clamp(222px, calc(100vh - 640px), 252px) !important; }}
+.br-left {{ max-width: min(620px, calc(100vh - 545px)); padding-bottom:1rem; }}   /* offsets the -1rem margin of st.markdown */
+.st-key-wf_box {{ flex:none !important; height: clamp(270px, calc(100vh - 634px), 420px) !important; }}
+.st-key-tl_box {{ flex:none !important; height: clamp(222px, calc(100vh - 712px), 252px) !important; }}
 .st-key-wf_box > div, .st-key-tl_box > div {{ flex:1 1 auto !important; min-height:0;
     height:100% !important; }}
 .br-wftitle {{ color:{TEXT}; font-weight:700; font-size:1rem; display:flex; align-items:center; gap:.5rem; margin:.2rem 0 .45rem 0; line-height:1.3; }}
@@ -216,12 +216,13 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
   .st-key-rv_panel [data-testid="stHorizontalBlock"] {{ align-items:flex-start !important; }}
 }}
 @media (max-height: 950px) {{
-  .block-container {{ padding-top:.6rem !important; padding-bottom:.3rem !important; }}
-  .st-key-rv_panel .stButton > button {{ min-height:1.85rem; }}
+  .block-container {{ padding-top:.6rem !important; padding-bottom:.1rem !important; }}
+  .st-key-rv_panel .stButton > button {{ min-height:1.75rem; padding-top:0; padding-bottom:0; }}
+  .br-section-title {{ padding-top:0; }}
   .br-risk.compact {{ padding:.45rem .9rem; margin-bottom:.3rem; }}
   .br-risk.compact .big {{ font-size:1.75rem; }}
   .br-risk.compact .br-meter {{ margin:.25rem 0 .2rem 0; }}
-  .st-key-rv_panel, .st-key-rv_panel [data-testid="stVerticalBlock"] {{ gap:.22rem !important; }}
+  .st-key-rv_panel, .st-key-rv_panel [data-testid="stVerticalBlock"] {{ gap:.15rem !important; }}
 }}
 @media (max-width: 1600px) {{
   .st-key-replay_ctl [data-testid="stColumn"]:nth-child(5) [data-testid="stIconMaterial"] {{ display:none; }}
@@ -231,6 +232,16 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
   .br-left .br-player .br-pill {{ font-size:.7rem; padding:.12rem .45rem; }}
   .br-left .br-clock {{ font-size:.95rem; padding:.1rem .4rem; }}
 }}
+
+.br-nextmove {{ font-size:.9rem; font-weight:600; color:{MUTED}; margin-top:.05rem; }}
+.br-nextmove b {{ color:{TEXT}; }}
+.br-boardkey {{ font-size:.75rem; color:{MUTED}; margin:.15rem 0 0 30px; line-height:1.3; }}
+.br-boardkey .sq {{ display:inline-block; width:9px; height:9px; background:#F6F669; border-radius:2px; margin-right:.3rem; }}
+.br-boardkey .ar {{ color:{WARNING}; margin-right:.2rem; }}
+
+a.br-lichess {{ color:{GREEN_HOVER} !important; font-weight:700; font-size:.82rem; text-decoration:none; white-space:nowrap; }}
+a.br-lichess:hover {{ text-decoration:underline; }}
+.st-key-rv_panel a.br-lichess {{ font-size:.74rem; }}
 
 /* Key findings */
 .br-q {{ display:flex; gap:.9rem; align-items:flex-start; margin:.1rem 0 .3rem 0; }}
@@ -246,6 +257,13 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 .br-reasons {{ margin:.25rem 0 .2rem 1.1rem; padding:0; color:{TEXT}; }}
 .br-reasons li {{ margin:.1rem 0; }}
 
+.br-qnote {{ margin:-.2rem 0 .3rem 3.4rem; }}
+/* equal-height Q3 cards with the buttons aligned at the bottom */
+.st-key-kf_cards [data-testid="stHorizontalBlock"] {{ align-items:stretch !important; }}
+.st-key-kf_cards [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{ height:100%; }}
+[class*="st-key-kf_card_"] {{ height:100%; }}
+[class*="st-key-kf_card_"] > div:last-child {{ margin-top:auto; }}
+
 /* Positions to revisit (replay) */
 .br-rv {{ line-height:1.25; padding:.05rem 0; }}
 .br-rv .top {{ color:{TEXT}; font-weight:700; font-size:.86rem; }}
@@ -253,6 +271,11 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 .st-key-rv_panel {{ gap:.3rem !important; }}
 .st-key-rv_panel [data-testid="stVerticalBlock"] {{ gap:.3rem !important; }}
 .st-key-rv_panel .stButton > button {{ min-height:2.1rem; padding-top:.1rem; padding-bottom:.1rem; }}
+
+/* revisit rows: fixed-width move button, reason flexible, Lichess link only as wide as its text */
+.st-key-rv_panel [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1) {{ flex:0 0 5.6rem !important; width:5.6rem !important; min-width:5.6rem !important; }}
+.st-key-rv_panel [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {{ flex:1 1 0 !important; width:auto !important; min-width:0 !important; }}
+.st-key-rv_panel [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3) {{ flex:0 0 auto !important; width:auto !important; min-width:0 !important; }}
 
 /* What-if sentence (simulator) */
 .br-whatif {{ background:{PANEL}; border-left:4px solid {GREEN}; border-radius:10px; padding:.6rem .9rem; color:{TEXT};
