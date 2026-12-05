@@ -10,3 +10,6 @@ __pycache__/
 
 # local screenshots of the app
 screenshots/
+
+# submission archive (built with git archive)
+blunder_radar_*.zip
