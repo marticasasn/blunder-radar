@@ -53,8 +53,8 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
 
     fig.add_vline(x=current_ply, line=dict(color=T.GREEN, width=2))
     ymax = max(0.12, float(d.risk.max()) * 1.15) if len(d) else 0.2
-    _pct_axis(fig, row=1, col=1, range=[0, ymax], title_text="Blunder risk")
-    _pct_axis(fig, row=2, col=1, range=[0, 1], dtick=0.5, title_text="White win")
+    _pct_axis(fig, row=1, col=1, range=[0, ymax], title_text="Blunder risk", title_font=dict(size=11))
+    _pct_axis(fig, row=2, col=1, range=[0, 1], dtick=0.5, title_text="White win", title_font=dict(size=10))
     fig.update_yaxes(showgrid=False, row=2, col=1)
     fig.update_xaxes(range=[0.5, n_plies + 0.5], row=1, col=1)
     fig.update_xaxes(title_text="Ply (half-move)", row=2, col=1)
@@ -112,8 +112,9 @@ def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, 
                                                                    line=dict(width=2.5)),
             text=[f"calibrated {T.fmt_risk(calibrated)}"], textposition="middle left", textfont=dict(color=T.MUTED, size=12),
             hovertemplate=f"Calibrated risk {T.fmt_risk(calibrated)} (risk card)<extra></extra>"))
-    fig.add_vline(x=final, line=dict(color=band_col, width=2))
-    fig.add_vline(x=base_value, line=dict(color=T.MUTED, width=1, dash="dash"))
+    # drawn below the bars so the "+0.10" value labels stay readable where they meet the prediction line
+    fig.add_vline(x=final, line=dict(color=band_col, width=2), layer="below")
+    fig.add_vline(x=base_value, line=dict(color=T.MUTED, width=1, dash="dash"), layer="below")
     fig.add_annotation(x=base_value, y=1.0, yref="paper", yanchor="bottom", showarrow=False,
                        text=f"model baseline (log-odds) = {_fmt_pct(p0) if p0 < 0.01 else f'{p0:.1%}'}",
                        font=dict(color=T.MUTED, size=11))

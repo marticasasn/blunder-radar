@@ -196,13 +196,50 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 .stButton > button p {{ white-space: nowrap; overflow: visible; text-overflow: clip; }}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{ white-space: normal; overflow: visible; word-break: break-word; }}
 
+/* Game replay sizes follow the viewport height: same as before at 1080 px, smaller on laptops */
+.br-left {{ max-width: min(620px, calc(100vh - 470px)); }}
+.st-key-wf_box {{ flex:none !important; height: clamp(270px, calc(100vh - 612px), 440px) !important; }}
+.st-key-tl_box {{ flex:none !important; height: clamp(222px, calc(100vh - 640px), 252px) !important; }}
+.st-key-wf_box > div, .st-key-tl_box > div {{ flex:1 1 auto !important; min-height:0;
+    height:100% !important; }}
+.br-wftitle {{ color:{TEXT}; font-weight:700; font-size:1rem; display:flex; align-items:center; gap:.5rem; margin:.2rem 0 .45rem 0; line-height:1.3; }}
+.br-wftitle .br-info .br-tip {{ left:auto; right:-10px; top:26px; font-weight:500; }}
+.st-key-wf_box [data-testid="stFullScreenFrame"], .st-key-tl_box [data-testid="stFullScreenFrame"],
+.st-key-wf_box [data-testid="stPlotlyChart"], .st-key-tl_box [data-testid="stPlotlyChart"] {{ height:100% !important; }}
+.st-key-replay_ctl button {{ padding-left:.15rem !important; padding-right:.15rem !important; min-width:0 !important; }}
+.br-pill {{ white-space:nowrap; }}
+.br-rv .top {{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
+@media (max-width: 1450px) {{
+  .st-key-replay_ctl .stButton > button p {{ font-size:.74rem !important; }}
+  .br-rv .top, .br-rv .why {{ white-space:normal !important; overflow:visible !important; }}
+  .st-key-rv_panel [data-testid="stMarkdownContainer"], .st-key-rv_panel [data-testid="stMarkdown"] {{ margin-bottom:0 !important; height:auto !important; }}
+  .st-key-rv_panel [data-testid="stHorizontalBlock"] {{ align-items:flex-start !important; }}
+}}
+@media (max-height: 950px) {{
+  .block-container {{ padding-top:.6rem !important; padding-bottom:.3rem !important; }}
+  .st-key-rv_panel .stButton > button {{ min-height:1.85rem; }}
+  .br-risk.compact {{ padding:.45rem .9rem; margin-bottom:.3rem; }}
+  .br-risk.compact .big {{ font-size:1.75rem; }}
+  .br-risk.compact .br-meter {{ margin:.25rem 0 .2rem 0; }}
+  .st-key-rv_panel, .st-key-rv_panel [data-testid="stVerticalBlock"] {{ gap:.22rem !important; }}
+}}
+@media (max-width: 1600px) {{
+  .st-key-replay_ctl [data-testid="stColumn"]:nth-child(5) [data-testid="stIconMaterial"] {{ display:none; }}
+  .st-key-replay_ctl .stButton > button p {{ font-size:.82rem; }}
+  .br-left .br-player {{ padding:.28rem .45rem; }}
+  .br-left .br-player .who {{ gap:.35rem; font-size:.9rem; }}
+  .br-left .br-player .br-pill {{ font-size:.7rem; padding:.12rem .45rem; }}
+  .br-left .br-clock {{ font-size:.95rem; padding:.1rem .4rem; }}
+}}
+
 /* Key findings */
 .br-q {{ display:flex; gap:.9rem; align-items:flex-start; margin:.1rem 0 .3rem 0; }}
 .br-q .n {{ background:{GREEN}; color:{TEXT}; font-weight:800; border-radius:10px; padding:.3rem .6rem; font-size:1.05rem; }}
 .br-q .q {{ color:{MUTED}; font-weight:700; font-size:.95rem; text-transform:uppercase; letter-spacing:.03em; }}
 .br-q .a {{ color:{TEXT}; font-weight:700; font-size:1.25rem; line-height:1.35; max-width:72rem; }}
-.br-mini {{ display:flex; gap:.9rem; align-items:flex-start; }}
-.br-mini .brd {{ width:58%; max-width:300px; flex:none; }}
+.br-mini {{ display:flex; flex-wrap:wrap; gap:.6rem .9rem; align-items:flex-start; }}
+.br-mini .brd {{ flex:0 1 58%; min-width:180px; max-width:300px; }}
+.br-mini .info {{ flex:1 1 130px; min-width:0; }}
 .br-mini .brd svg {{ width:100%; height:auto; display:block; border-radius:6px; }}
 .br-mini .mv {{ font-weight:800; font-size:1.25rem; color:{TEXT}; }}
 .br-mini .risk {{ font-weight:800; font-size:2rem; line-height:1.1; margin-top:.4rem; }}

@@ -19,6 +19,8 @@ def _model_banner(model):
                     'are real.</div>', unsafe_allow_html=True)
 
 
+WF_NOTE = ("SHAP contributions are in log-odds of the raw model; the risk card shows the calibrated probability. "
+           "The dashed line is the model baseline (mean log-odds), which is lower than the average predicted risk.")
 INFO = ("Step through a real game. At every turn the radar estimates the risk that the move about to be played is a "
         "blunder (losing at least 20 points of win chance), using the position, clocks and ratings at the start of the turn. "
         "The SHAP waterfall shows which features raise (red) or lower (green) the raw score from the model baseline.")
@@ -137,7 +139,8 @@ def render():
         st.markdown('<div class="br-left">' + strips[top] + B.board_with_bar(svg, B.eval_bar(wc_white, ev_white, flipped))
                     + strips[bottom] + '</div>', unsafe_allow_html=True)
 
-        b1, b2, b3, b4, b5, b6 = st.columns([1, 1, 1, 1, 2.6, 0.9], gap="small")
+        ctl = st.container(key="replay_ctl")   # playback row: compact padding on small screens (theme.py)
+        b1, b2, b3, b4, b5, b6 = ctl.columns([0.85, 0.85, 0.85, 0.85, 3.1, 0.9], gap="small")
         b1.button("⏮", on_click=_set_ply, args=(1,), width="stretch", help="First move")
         b2.button("◀", on_click=_set_ply, args=(max(1, ply - 1),), width="stretch", help="Previous move")
         b3.button("▶", on_click=_set_ply, args=(min(n, ply + 1),), width="stretch", help="Next move", type="primary")
@@ -159,28 +162,27 @@ def render():
             st.markdown(B.risk_card(float(r.risk), avg_risk, int(r.target_blunder), float(r.target_drop)),
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
-            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=9, height=340, calibrated=float(r.risk),
-                                             title="Why this risk? SHAP explanation (red raises it, green lowers it)"),
-                            width="stretch", config=T.PLOTLY_CONFIG)
-            st.caption("SHAP contributions are in log-odds of the raw model; the risk card shows the calibrated probability. "
-                       "The dashed line is the model baseline (mean log-odds), which is lower than the average predicted risk.")
+            wf = C.shap_waterfall(ex.row(0), ex.base_value, max_features=9, calibrated=float(r.risk))
+            wf.update_layout(height=None)   # the height follows the viewport: .st-key-wf_box in theme.py
+            st.markdown(f'<div class="br-wftitle">Why this risk? SHAP explanation (red raises it, green lowers it)'
+                        f'<span class="br-info">i<span class="br-tip">{WF_NOTE}</span></span></div>',
+                        unsafe_allow_html=True)
+            with st.container(key="wf_box"):
+                st.plotly_chart(wf, width="stretch", height="stretch", config=T.PLOTLY_CONFIG)
         else:
             st.markdown('<div class="br-card"><h4>Not analysed</h4><span class="br-muted">This ply has no engine eval '
                         'or clock in the source data, so it was left out of the dataset (≈0.5% of plies).</span></div>',
                         unsafe_allow_html=True)
-        with st.expander("Model inputs for this turn"):
-            if have:
-                cols = [c for c in getattr(model, "features", []) if c in gm.columns]
-                st.dataframe(r[cols].astype("string").to_frame("Value"), width="stretch")
-            else:
-                st.write("No data for this ply.")
 
     st.markdown('<div class="br-section-title" role="heading" aria-level="3">Risk timeline</div>', unsafe_allow_html=True)
     tl, ml = st.columns([7, 4], gap="medium")
     with tl:
-        st.plotly_chart(C.risk_timeline(gm, ply, avg_risk, n), width="stretch", config=T.PLOTLY_CONFIG)
+        tlf = C.risk_timeline(gm, ply, avg_risk, n)
+        tlf.update_layout(height=None)   # the height follows the viewport: .st-key-tl_box in theme.py
+        with st.container(key="tl_box"):
+            st.plotly_chart(tlf, width="stretch", height="stretch", config=T.PLOTLY_CONFIG)
     with ml:
-        t_rv, t_ml = st.tabs(["Positions to revisit", "Move list"])
+        t_rv, t_ml, t_in = st.tabs(["Positions to revisit", "Move list", "Model inputs"])
     with t_rv, st.container(key="rv_panel"):
         _revisit_panel(gm, rp.sans, ply)
     with t_ml:
@@ -190,3 +192,9 @@ def render():
                           f'background:{c};margin:0 .25rem 0 .5rem"></span>{l}' for _, l, c in T.RISK_BANDS)
         st.markdown(f'<div class="br-small" style="margin-top:.4rem">{legend}<br><b style="color:#FF7A6B;margin-left:.5rem">??</b> actual blunder · grey = not analysed</div>',
                     unsafe_allow_html=True)
+    with t_in:
+        if have:
+            cols = [c for c in getattr(model, "features", []) if c in gm.columns]
+            st.dataframe(r[cols].astype("string").to_frame(f"Value at ply {ply}"), width="stretch", height=200)
+        else:
+            st.write("No data for this ply.")
