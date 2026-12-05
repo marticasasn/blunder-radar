@@ -142,18 +142,21 @@ def render():
                     + strips[bottom] + '<div class="br-boardkey"><span class="sq"></span>yellow: previous move · '
                     '<span class="ar">➜</span> arrow: move played next</div></div>', unsafe_allow_html=True)
 
-        b1, b2, b3, b4, b5, b6 = st.columns([1, 1, 1, 1, 2.6, 0.9], gap="small")
-        b1.button("⏮", on_click=_set_ply, args=(1,), width="stretch", help="First move")
-        b2.button("◀", on_click=_set_ply, args=(max(1, ply - 1),), width="stretch", help="Previous move")
-        b3.button("▶", on_click=_set_ply, args=(min(n, ply + 1),), width="stretch", help="Next move", type="primary")
-        b4.button("⏭", on_click=_set_ply, args=(n,), width="stretch", help="Last move")
         blunder_plies = sorted(gm.loc[gm.target_blunder == 1, "ply"].tolist())
         nxt_bl = next((p for p in blunder_plies if p > ply), blunder_plies[0] if blunder_plies else None)
-        b5.button("Next blunder", icon=":material/warning:", on_click=_set_ply, args=(nxt_bl or ply,), disabled=not blunder_plies,
-                  width="stretch")
-        with b6.popover("", icon=":material/settings:", width="stretch", help="Board options"):
-            st.toggle("Flip board", key="flip")
-            st.toggle("Show move played", value=True, key="show_arrow")
+        # one wrapping row: four 44 px icon buttons and settings, then "Next blunder" (own row if space runs out)
+        with st.container(key="replay_ctl", horizontal=True):
+            st.button("", icon=":material/first_page:", key="ctl_first", on_click=_set_ply, args=(1,), help="First move")
+            st.button("", icon=":material/chevron_left:", key="ctl_prev", on_click=_set_ply, args=(max(1, ply - 1),),
+                      help="Previous move")
+            st.button("", icon=":material/chevron_right:", key="ctl_next", on_click=_set_ply, args=(min(n, ply + 1),),
+                      help="Next move", type="primary")
+            st.button("", icon=":material/last_page:", key="ctl_last", on_click=_set_ply, args=(n,), help="Last move")
+            with st.popover("", icon=":material/settings:", key="ctl_settings", help="Board options"):
+                st.toggle("Flip board", key="flip")
+                st.toggle("Show move played", value=True, key="show_arrow")
+            st.button("Next blunder", icon=":material/warning:", key="ctl_next_blunder", on_click=_set_ply,
+                      args=(nxt_bl or ply,), disabled=not blunder_plies)
         st.slider("Move", 1, n, key="ply", label_visibility="collapsed")
 
     with right:

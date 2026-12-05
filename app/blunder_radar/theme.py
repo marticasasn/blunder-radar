@@ -216,11 +216,22 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 .br-nextmove b {{ color:{TEXT}; }}
 .br-boardkey {{ font-size:.75rem; color:{MUTED}; margin:.15rem 0 0 30px; white-space:nowrap; }}
 .br-boardkey .sq {{ display:inline-block; width:9px; height:9px; background:#F6F669; border-radius:2px; margin-right:.3rem; }}
-.br-boardkey .ar {{ color:{WARNING}; margin-right:.2rem; }}
+.br-boardkey .ar {{ color:#F7A531; margin-right:.2rem; }}
 
 a.br-lichess {{ color:{GREEN_HOVER} !important; font-weight:700; font-size:.82rem; text-decoration:none; white-space:nowrap; }}
 a.br-lichess:hover {{ text-decoration:underline; }}
 .st-key-rv_panel a.br-lichess {{ font-size:.74rem; }}
+
+/* Playback controls: 44 px square icon buttons; "Next blunder" takes the rest of the row and wraps to its own
+   row if the board column is too narrow, so its label is never truncated */
+.st-key-replay_ctl {{ flex-wrap:wrap !important; gap:.5rem !important; }}
+.st-key-replay_ctl [class*="st-key-ctl_"] {{ flex:0 0 44px !important; width:44px !important; }}
+.st-key-replay_ctl [class*="st-key-ctl_"] button {{ width:44px !important; height:44px !important; min-width:44px !important;
+    min-height:44px !important; padding:0 !important; display:flex; align-items:center; justify-content:center; }}
+.st-key-replay_ctl [class*="st-key-ctl_"] [data-testid="stIconMaterial"] {{ font-size:1.45rem !important; margin:0 !important; }}
+.st-key-replay_ctl .st-key-ctl_next_blunder {{ flex:1 0 9.5rem !important; width:auto !important; }}
+.st-key-replay_ctl .st-key-ctl_next_blunder button {{ width:100% !important; height:44px !important; padding:0 .8rem !important; }}
+.st-key-replay_ctl .st-key-ctl_next_blunder button p {{ white-space:nowrap; overflow:visible; }}
 
 /* Key findings */
 .br-q {{ display:flex; gap:.9rem; align-items:flex-start; margin:.1rem 0 .3rem 0; }}
@@ -236,7 +247,15 @@ a.br-lichess:hover {{ text-decoration:underline; }}
 .br-reasons {{ margin:.25rem 0 .2rem 1.1rem; padding:0; color:{TEXT}; }}
 .br-reasons li {{ margin:.1rem 0; }}
 
-.br-qnote {{ margin:-.2rem 0 .3rem 3.4rem; }}
+.br-qnote {{ margin:0 0 0 3.4rem; }}
+/* Key findings layout: one consistent 18 px gap between blocks (answer, note, KPI row, toggle, charts, cards),
+   no negative margins: st.markdown's own -1rem bottom margin is cancelled so HTML blocks never run under the next one */
+.st-key-kf_page [data-testid="stVerticalBlock"]:not([class*="st-key-kf_btns"]) {{ gap:18px !important; }}
+.st-key-kf_page [data-testid="stMarkdownContainer"] {{ margin-bottom:0 !important; }}
+.st-key-kf_page .br-q {{ margin:0; }}
+.br-kpirow {{ display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:16px; align-items:stretch; }}
+.br-kpirow .br-kpi {{ height:auto; }}
+.br-kpistack {{ display:flex; flex-direction:column; gap:16px; }}
 /* equal-height Q3 cards with the buttons aligned at the bottom */
 .st-key-kf_cards [data-testid="stHorizontalBlock"] {{ align-items:stretch !important; }}
 .st-key-kf_cards [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{ height:100%; }}

@@ -33,9 +33,9 @@ def _question(n: int, q: str, answer: str):
 
 
 def _kpis(items):
-    cols = st.columns(len(items))
-    for col, (label, value, sub) in zip(cols, items):
-        col.markdown(T.kpi(label, value, sub), unsafe_allow_html=True)
+    """One row of KPI tiles as a single CSS grid, so all tiles in the row get the same height."""
+    tiles = "".join(T.kpi(label, value, sub) for label, value, sub in items)
+    st.markdown(f'<div class="br-kpirow" style="--n:{len(items)}">{tiles}</div>', unsafe_allow_html=True)
 
 
 def _pooled(d: pd.DataFrame) -> float:
@@ -88,13 +88,12 @@ def _q2():
     c1, c2 = st.columns([5, 7], gap="medium")
     with c1:
         st.markdown(
-            T.kpi("Chance level", f"{base:.1%}", "blunder rate in the test games: the AP of guessing at random")
-            + "<div style='height:.6rem'></div>"
+            '<div class="br-kpistack">'
+            + T.kpi("Chance level", f"{base:.1%}", "blunder rate in the test games: the AP of guessing at random")
             + T.kpi("Rating + clock + time control", f"AP {ap_a:.3f}", f"{ap_a / base:.1f}× chance · LightGBM (a)")
-            + "<div style='height:.6rem'></div>"
             + T.kpi("+ board features and eval", f"AP {ap_b:.3f}",
-                    f"{ap_b / base:.1f}× chance · {ap_b / ap_a:.1f}× the model without the board · LightGBM (b)"),
-            unsafe_allow_html=True)
+                    f"{ap_b / base:.1f}× chance · {ap_b / ap_a:.1f}× the model without the board · LightGBM (b)")
+            + "</div>", unsafe_allow_html=True)
     with c2:
         rows = pd.DataFrame({"label": ["Constant base rate", "LightGBM (a)<br>rating + clock + time control",
                                        "LightGBM (b)<br>+ board features"],
@@ -153,7 +152,6 @@ def _q3():
             "time pressure, as in Q1"),
            ("Strongest driver overall", R.GROUP_NAMES[imp_g.idxmax()].capitalize(),
             "largest mean |SHAP| over the sample moves")])
-    st.markdown('<div style="height:.5rem"></div>', unsafe_allow_html=True)   # cards get their own space below the KPIs
     cols = st.container(key="kf_cards").columns(3, gap="medium")
     for i, (col, (r, reasons)) in enumerate(zip(cols, picked)):
         ply = int(r.ply)
@@ -194,8 +192,7 @@ def render():
     T.hero("Key findings", "Blunder Radar helps blitz and rapid players choose which positions to revisit: it estimates, "
            "at the start of every turn, the risk that the next move is a blunder, and explains why. "
            f"Three questions, answered from {total / 1e6:.0f}M analysed Lichess moves.")
-    for i, block in enumerate((_q1, _q2, _q3)):
-        if i:
-            st.markdown('<div style="height:1.2rem"></div>', unsafe_allow_html=True)
-        with st.container(border=True):
-            block()
+    with st.container(key="kf_page"):   # block spacing for this page: theme.py, "Key findings layout"
+        for block in (_q1, _q2, _q3):
+            with st.container(border=True):
+                block()

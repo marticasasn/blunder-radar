@@ -24,13 +24,44 @@ BOARD_COLORS = {
 
 def board_svg(board: chess.Board, lastmove: chess.Move | None, next_move: chess.Move | None, blunder: bool,
               flipped: bool = False, size: int = 520) -> str:
-    arrows = []
-    if next_move is not None:
-        colour = T.DANGER + "D0" if blunder else T.WARNING + "B0"
-        arrows.append(chess.svg.Arrow(next_move.from_square, next_move.to_square, color=colour))
     check = board.king(board.turn) if board.is_check() else None
-    return chess.svg.board(board, orientation=chess.BLACK if flipped else chess.WHITE, lastmove=lastmove,
-                           arrows=arrows, check=check, size=size, colors=BOARD_COLORS, coordinates=True)
+    svg = chess.svg.board(board, orientation=chess.BLACK if flipped else chess.WHITE, lastmove=lastmove,
+                          check=check, size=size, colors=BOARD_COLORS, coordinates=True)
+    if next_move is not None:
+        arrow = _arrow_svg(next_move, ARROW_BLUNDER if blunder else ARROW_MOVE, flipped)
+        svg = svg.replace("</svg>", arrow + "</svg>")
+    return svg
+
+
+ARROW_MOVE, ARROW_BLUNDER = "#F7A531", "#FA412D"
+SQ, MARGIN = 45.0, 15.0   # chess.svg geometry in viewBox units (390 x 390 with coordinates): 45 per square, 15 margin
+
+
+def _square_centre(sq: int, flipped: bool) -> tuple[float, float]:
+    f, r = chess.square_file(sq), chess.square_rank(sq)
+    if flipped:
+        f, r = 7 - f, 7 - r
+    return MARGIN + (f + 0.5) * SQ, MARGIN + (7 - r + 0.5) * SQ
+
+
+def _arrow_svg(move: chess.Move, colour: str, flipped: bool) -> str:
+    """chess.com-style arrow: shaft 18% of a square wide, head 45% wide, opacity 0.8, no outline. It starts at the centre
+    of the from-square and the tip stops just inside the to-square, so the piece on the target square stays visible."""
+    x0, y0 = _square_centre(move.from_square, flipped)
+    x1, y1 = _square_centre(move.to_square, flipped)
+    dx, dy = x1 - x0, y1 - y0
+    dist = (dx * dx + dy * dy) ** 0.5
+    ux, uy = dx / dist, dy / dist          # direction
+    vx, vy = -uy, ux                       # perpendicular
+    tip = (x1 - ux * 0.32 * SQ, y1 - uy * 0.32 * SQ)
+    head_len, head_w, shaft_w = 0.40 * SQ, 0.45 * SQ, 0.18 * SQ
+    base = (tip[0] - ux * head_len, tip[1] - uy * head_len)
+    pts = [(x0 + vx * shaft_w / 2, y0 + vy * shaft_w / 2), (base[0] + vx * shaft_w / 2, base[1] + vy * shaft_w / 2),
+           (base[0] + vx * head_w / 2, base[1] + vy * head_w / 2), tip,
+           (base[0] - vx * head_w / 2, base[1] - vy * head_w / 2), (base[0] - vx * shaft_w / 2, base[1] - vy * shaft_w / 2),
+           (x0 - vx * shaft_w / 2, y0 - vy * shaft_w / 2)]
+    points = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    return f'<polygon class="br-arrow" points="{points}" fill="{colour}" fill-opacity="0.8" />'
 
 
 def lichess_url(board: chess.Board) -> str:
