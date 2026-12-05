@@ -5,8 +5,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from blunder_radar import charts as C
+from blunder_radar import reasons as R
 from blunder_radar import theme as T
-from blunder_radar.data import load_games
+from blunder_radar.data import fmt_clock, load_games
 from blunder_radar.model import average_risk, explain, load_model, predict
 
 TIME_CONTROLS = {"blitz": ["3+0", "3+2", "5+0", "5+3"], "rapid": ["10+0", "10+5", "15+10"]}
@@ -76,6 +77,25 @@ def _sensitivity(feat: dict, key: str, grid, label: str, fmt: str, current) -> g
     return fig
 
 
+REF_CLOCK = 120   # the "what if" reference: the same position with 2 minutes on the clock
+
+
+def _clock_words(sec: int) -> str:
+    return f"{sec} s" if sec < 60 else (f"{sec // 60} min" if sec % 60 == 0 else fmt_clock(sec))
+
+
+def _what_if(s: dict, risk: float) -> str:
+    """Compare the current setting with the same position at 2 minutes on the clock (both clocks, as in the inputs)."""
+    clock = int(s["sim_clock"])
+    if clock == REF_CLOCK:   # at the reference itself, show the time-scramble version instead
+        alt = float(predict(_features({**s, "sim_clock": 10}))[0])
+        return (f"<b>What if:</b> with 10 s instead of 2 min your risk goes from <b>{risk:.1%}</b> to "
+                f"<b>{alt:.1%}</b> (×{alt / risk:.1f}).")
+    ref = float(predict(_features({**s, "sim_clock": REF_CLOCK}))[0])
+    return (f"<b>What if:</b> with {_clock_words(clock)} instead of 2 min your risk goes from <b>{ref:.1%}</b> to "
+            f"<b>{risk:.1%}</b> (×{risk / ref:.1f}).")
+
+
 def render():
     moves, _ = load_games()
     model = load_model()
@@ -130,6 +150,8 @@ def render():
     ex = explain(feat)
 
     with right:
+        st.markdown(f'<div class="br-whatif">{_what_if(s, risk)}<br><span class="br-small">Main reasons: '
+                    f'{R.sentence(R.reasons_from_row(ex.row(0)))}</span></div>', unsafe_allow_html=True)
         g1, g2 = st.columns([3, 2])
         with g1:
             st.plotly_chart(C.risk_gauge(risk, base_rate), width="stretch", config=T.PLOTLY_CONFIG)

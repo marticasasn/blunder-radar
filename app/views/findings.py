@@ -1,0 +1,166 @@
+"""Landing page - Key findings: the three business questions, answered from the project's result files."""
+import json
+
+import pandas as pd
+import streamlit as st
+
+from blunder_radar import board as B
+from blunder_radar import charts as C
+from blunder_radar import reasons as R
+from blunder_radar import theme as T
+from blunder_radar.data import REPORTS, ROOT, fmt_clock, load_games, pick_demo_game, replay_game
+from blunder_radar.model import average_risk, explain, global_importance, score_sample
+from views.nav import DEMO, open_in_replay
+
+TABLEAU = ROOT / "tableau"
+SUBSETS = {"All positions": "all", "Balanced (win chance 20-80%)": "balanced_0.2_0.8"}
+
+
+@st.cache_data(show_spinner=False)
+def _csv(name: str) -> pd.DataFrame:
+    return pd.read_csv(TABLEAU / name)
+
+
+@st.cache_data(show_spinner=False)
+def _metrics() -> dict:
+    return json.loads((REPORTS / "model_metrics.json").read_text(encoding="utf-8"))
+
+
+def _question(n: int, q: str, answer: str):
+    st.markdown(f'<div class="br-q"><span class="n">Q{n}</span><div><div class="q">{q}</div>'
+                f'<div class="a">{answer}</div></div></div>', unsafe_allow_html=True)
+
+
+def _kpis(items):
+    cols = st.columns(len(items))
+    for col, (label, value, sub) in zip(cols, items):
+        col.markdown(T.kpi(label, value, sub), unsafe_allow_html=True)
+
+
+def _pooled(d: pd.DataFrame) -> float:
+    return float(d.blunders.sum() / d["count"].sum())
+
+
+def _q1():
+    cp, rb, ph, ce = (_csv("clock_by_phase.csv"), _csv("by_rating_band.csv"), _csv("by_phase.csv"),
+                      _csv("clock_effect_by_phase.csv"))
+    mid = ce[ce.phase == "middlegame"].set_index("subset")
+    r_all, r_bal = float(mid.loc["all", "rate_ratio"]), float(mid.loc["balanced_0.2_0.8", "rate_ratio"])
+    rate = ph.set_index("phase")["rate"]
+    lo_mask = rb.rating_band.map(lambda b: b.startswith("<") or int(b.split("-")[0].rstrip("+")) < 1000)
+    hi_mask = rb.rating_band.map(lambda b: not b.startswith("<") and int(b.split("-")[0].rstrip("+")) >= 2000)
+    lo, hi = _pooled(rb[lo_mask]), _pooled(rb[hi_mask])
+    _question(1, "How do blunder rates vary by clock, rating and game phase?",
+              f"Time pressure is associated with about {r_all:.1f}× higher blunder risk in the middlegame "
+              f"(about {r_bal:.1f}× in balanced positions), stronger players blunder steadily less, and the middlegame "
+              f"is the danger zone.")
+    _kpis([("Time pressure, middlegame", f"{r_all:.2f}×",
+            f"blunder rate under 30 s vs over 2 min · {r_bal:.2f}× in balanced positions"),
+           ("Rating", f"{lo:.1%} → {hi:.1%}", "blunder rate below 1000 Elo → 2000 Elo and above"),
+           ("Middlegame", f"{rate['middlegame']:.1%}",
+            f"of moves are blunders, vs {rate['opening']:.1%} in the opening and {rate['endgame']:.1%} in the endgame")])
+    c1, c2 = st.columns([7, 5], gap="medium")
+    with c1:
+        sub = st.segmented_control("Positions", list(SUBSETS), default="All positions", key="kf_subset",
+                                   label_visibility="collapsed")
+        st.plotly_chart(C.clock_by_phase(cp[cp.subset == SUBSETS[sub or "All positions"]]), width="stretch",
+                        config=T.PLOTLY_CONFIG)
+    with c2:
+        st.markdown('<div class="br-small" style="padding:.45rem 0 .55rem">Blunder rate by rating band (all moves)</div>',
+                    unsafe_allow_html=True)
+        st.plotly_chart(C.rating_curve(rb), width="stretch", config=T.PLOTLY_CONFIG)
+    n = int(cp[cp.subset == "all"]["count"].sum())
+    st.caption(f"{n / 1e6:.1f}M analysed blitz and rapid moves (Lichess, Sep 2025). Error bars: 95% intervals "
+               "(bootstrap over games for the clock chart, Wilson for ratings). A blunder loses ≥ 20 points of win chance. "
+               "These are associations, not causal effects.")
+
+
+def _q2():
+    mm = _metrics()
+    base = float(mm["slices"]["test"]["blunder_rate"])
+    ap_a = float(mm["models"]["a_rating_clock_timecontrol"]["lightgbm_calibrated"]["average_precision"])
+    ap_b = float(mm["models"]["b_plus_board_eval"]["lightgbm_calibrated"]["average_precision"])
+    _question(2, "Do board features improve the estimate beyond rating, clock and time control?",
+              f"Yes. The position-aware model is about {ap_b / base:.0f}× better than chance at ranking blunders, "
+              f"while rating, clock and time control alone barely beat chance ({ap_a / base:.1f}×).")
+    c1, c2 = st.columns([5, 7], gap="medium")
+    with c1:
+        st.markdown(
+            T.kpi("Chance level", f"{base:.1%}", "blunder rate in the test games: the AP of guessing at random")
+            + "<div style='height:.6rem'></div>"
+            + T.kpi("Rating + clock + time control", f"AP {ap_a:.3f}", f"{ap_a / base:.1f}× chance · LightGBM (a)")
+            + "<div style='height:.6rem'></div>"
+            + T.kpi("+ board features and eval", f"AP {ap_b:.3f}",
+                    f"{ap_b / base:.1f}× chance · {ap_b / ap_a:.1f}× the model without the board · LightGBM (b)"),
+            unsafe_allow_html=True)
+    with c2:
+        rows = pd.DataFrame({"label": ["Constant base rate", "LightGBM (a)<br>rating + clock + time control",
+                                       "LightGBM (b)<br>+ board features"],
+                             "average_precision": [base, ap_a, ap_b], "colour": [T.MUTED, "#4E7A2F", T.GREEN]})
+        st.plotly_chart(C.ap_bars(rows, base), width="stretch", config=T.PLOTLY_CONFIG)
+    te = mm["slices"]["test"]
+    st.caption(f"Average precision on {te['moves'] / 1e6:.1f}M moves from {te['games']:,} later games (temporal split), "
+               "calibrated models. AP rewards putting the real blunders at the top of the ranking; for a random ranking "
+               "it equals the blunder rate. Details in About the model.")
+
+
+def _q3():
+    moves, games = load_games()
+    gid = pick_demo_game()
+    game = games.set_index("game_id").loc[gid]
+    rp = replay_game(game.uci_moves)
+    gm = moves[moves.game_id == gid].assign(risk=score_sample().loc[lambda d: d.game_id == gid, "risk"].to_numpy())
+    top = gm.sort_values("risk", ascending=False).head(3).sort_values("ply")
+    ex = explain(top)
+    avg = average_risk()
+    picked = [(r, R.reasons_from_row(ex.row(i))) for i, (_, r) in enumerate(top.iterrows())]
+
+    totals: dict[str, float] = {}
+    for i in range(len(top)):
+        for g, s in R.group_shap(dict(zip(ex.values.columns, ex.values.iloc[i]))).items():
+            totals[g] = totals.get(g, 0.0) + max(s, 0.0)
+    drivers = [R.GROUP_NAMES.get(g, g) for g, _ in sorted(totals.items(), key=lambda kv: -kv[1])[:3]]
+    imp = global_importance()
+    imp_g = imp.assign(group=imp.feature.map(lambda f: R.GROUP_OF.get(f, f))).groupby("group").mean_abs_shap.sum()
+    n_real = int(top.target_blunder.sum())
+
+    _question(3, "Which features make a specific position risky?",
+              f"Each position gets its own explanation. In the demo game the three riskiest turns are driven mostly by "
+              f"{drivers[0]}, {drivers[1]} and {drivers[2]}; across all moves, {R.GROUP_NAMES[imp_g.idxmax()]} matters most.")
+    _kpis([("Riskiest turn in the demo game", f"{top.risk.max():.1%}", f"{top.risk.max() / avg:.1f}× the average move ({avg:.1%})"),
+           ("Real blunders among these 3", f"{n_real} of 3", "moves that lost ≥ 20 points of win chance"),
+           ("Strongest driver overall", R.GROUP_NAMES[imp_g.idxmax()].capitalize(),
+            "largest mean |SHAP| over the sample moves")])
+    cols = st.columns(3, gap="medium")
+    for col, (r, reasons) in zip(cols, picked):
+        ply = int(r.ply)
+        side = "white" if ply % 2 == 1 else "black"
+        label = f"{(ply + 1) // 2}{'.' if side == 'white' else '...'} {rp.sans[ply - 1]}"
+        band, colour = T.risk_band(float(r.risk))
+        svg = B.board_svg(rp.boards[ply - 1], rp.moves[ply - 2] if ply >= 2 else None, rp.moves[ply - 1],
+                          bool(r.target_blunder), flipped=(side == "black"), size=300)
+        items = "".join(f"<li>{p}</li>" for p, _ in reasons) or "<li>no feature raises the risk</li>"
+        with col, st.container(border=True):
+            st.markdown(
+                f'<div class="br-mini"><div class="brd">{svg}</div><div class="info">'
+                f'<div class="mv">{label}</div><div class="br-small">{side.title()} to move · clock {fmt_clock(r.clock_start)}</div>'
+                f'<div class="risk" style="color:{colour}">{r.risk:.1%}</div><div class="br-small">{band} risk</div>'
+                f'<div style="margin:.35rem 0">{B.actual_chip(int(r.target_blunder), float(r.target_drop))}</div>'
+                f'</div></div><div class="br-small" style="margin-top:.5rem">WHY: TOP 3 REASONS (SHAP)</div>'
+                f'<ul class="br-reasons">{items}</ul>', unsafe_allow_html=True)
+            if st.button("Open in Game replay", key=f"kf_open_{ply}", icon=":material/replay:", width="stretch"):
+                open_in_replay(ply, DEMO, gid)
+    st.caption(f"Demo game: {game.speed} {game.time_control}, White {game.white_elo} vs Black {game.black_elo}, the same "
+               "game the replay opens with. Reasons are the feature groups with the largest positive SHAP values, in words.")
+
+
+def render():
+    total = int(_csv("by_phase.csv")["count"].sum())
+    T.hero("Key findings", "Blunder Radar helps blitz and rapid players choose which positions to revisit: it estimates, "
+           "at the start of every turn, the risk that the next move is a blunder, and explains why. "
+           f"Three questions, answered from {total / 1e6:.0f}M analysed Lichess moves.")
+    for i, block in enumerate((_q1, _q2, _q3)):
+        if i:
+            st.markdown('<div style="height:1.2rem"></div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            block()

@@ -13,12 +13,19 @@ Theme: `.streamlit/config.toml` (palette) + `app/blunder_radar/theme.py` (custom
 
 ## Pages
 
-1. **Game replay** (`views/replay.py`): one of the 336 bundled games in `data/processed/sample_games.parquet`.
-   It shows the board, clocks, eval bar, move list, a risk timeline with the real blunders, and the SHAP waterfall of the current move.
-2. **Risk simulator** (`views/simulator.py`): sliders build a start-of-turn situation. The page shows a gauge, a SHAP waterfall
-   and what-if curves.
-3. **About the model** (`views/about.py`): global SHAP importance, the model comparison and calibration from
-   `reports/baseline_metrics.json`, the EDA figures and the limitations.
+1. **Key findings** (`views/findings.py`, landing page): the three business questions, each with a one-sentence answer,
+   KPIs and an interactive chart, all read from `tableau/clock_by_phase.csv`, `tableau/by_rating_band.csv`,
+   `tableau/by_phase.csv`, `tableau/clock_effect_by_phase.csv` and `reports/model_metrics.json`. Q3 shows the 3 riskiest
+   turns of the demo game with their top SHAP reasons and a button that opens each one in Game replay.
+2. **Game replay** (`views/replay.py`): one of the 336 bundled games in `data/processed/sample_games.parquet`.
+   It shows the board, clocks, eval bar, a risk timeline with the real blunders, the SHAP waterfall of the current move,
+   and a "Positions to revisit" tab (real blunders first, then the highest predicted risk, with plain-language reasons).
+3. **Risk simulator** (`views/simulator.py`): sliders build a start-of-turn situation. The page shows a what-if sentence
+   against the same position at 2 minutes on the clock, a gauge, a SHAP waterfall and what-if curves.
+4. **About the model** (`views/about.py`): the technical page: model comparison, calibration, global SHAP importance,
+   robustness and limitations.
+
+Plain-language reasons come from one mapping, `blunder_radar/reasons.py` (feature groups -> phrases, ranked by summed SHAP).
 
 ## Interfaces (`app/blunder_radar/`)
 

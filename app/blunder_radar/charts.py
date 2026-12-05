@@ -242,3 +242,55 @@ def calibration(cal: pd.DataFrame) -> go.Figure:
     fig.update_annotations(font=dict(color=T.TEXT, size=14))
     fig.update_layout(height=400, legend=dict(y=1.14))
     return fig
+
+
+# ---------- Key findings ----------
+CLOCK_ORDER = [">5min", "2-5min", "1-2min", "30-60s", "10-30s", "<10s"]   # more time pressure to the right
+PHASE_COLOURS = {"opening": T.BLUE, "middlegame": "#F48A35", "endgame": T.GREEN}
+
+
+def clock_by_phase(d: pd.DataFrame) -> go.Figure:
+    """Blunder rate by clock bucket, one line per phase, 95% game-bootstrap CIs (tableau/clock_by_phase.csv, one subset)."""
+    fig = go.Figure()
+    for phase in ("opening", "middlegame", "endgame"):
+        s = d[d.phase == phase].set_index("clock_bucket").reindex(CLOCK_ORDER).dropna(subset=["rate"])
+        fig.add_trace(go.Scatter(
+            x=s.index, y=s.rate, mode="lines+markers", name=phase.title(),
+            line=dict(color=PHASE_COLOURS[phase], width=3 if phase == "middlegame" else 2),
+            marker=dict(size=8 if phase == "middlegame" else 6),
+            error_y=dict(type="data", symmetric=False, array=s.boot_game_high - s.rate, arrayminus=s.rate - s.boot_game_low,
+                         color=PHASE_COLOURS[phase], thickness=1.2, width=4),
+            customdata=np.stack([s["count"], s.boot_game_low, s.boot_game_high], axis=-1),
+            hovertemplate=f"<b>{phase.title()}</b>, clock %{{x}}<br>blunder rate %{{y:.1%}}"
+                          "<br>95% CI %{customdata[1]:.1%} to %{customdata[2]:.1%}<br>n = %{customdata[0]:,.0f} moves<extra></extra>"))
+    fig.update_xaxes(title_text="Clock left at the start of the turn  →  more time pressure", categoryorder="array",
+                     categoryarray=CLOCK_ORDER)
+    _pct_axis(fig, title_text="Blunder rate", rangemode="tozero")
+    fig.update_layout(height=330, legend=dict(y=1.02, yanchor="bottom", orientation="h", x=0),
+                      margin=dict(l=12, r=12, t=40, b=12), hovermode="closest")
+    return fig
+
+
+def rating_curve(d: pd.DataFrame) -> go.Figure:
+    """Blunder rate by rating band with 95% CIs (tableau/by_rating_band.csv)."""
+    fig = go.Figure(go.Scatter(
+        x=d.rating_band, y=d.rate, mode="lines+markers", line=dict(color=T.GREEN, width=2.5), marker=dict(size=7),
+        error_y=dict(type="data", symmetric=False, array=d.ci_high - d.rate, arrayminus=d.rate - d.ci_low,
+                     color=T.GREEN, thickness=1.2, width=4),
+        customdata=d["count"], hovertemplate="<b>%{x}</b><br>blunder rate %{y:.1%}<br>n = %{customdata:,.0f} moves<extra></extra>"))
+    fig.update_xaxes(title_text="Rating of the player to move", tickangle=-40)
+    _pct_axis(fig, title_text="Blunder rate", rangemode="tozero")
+    fig.update_layout(height=330, showlegend=False, margin=dict(l=12, r=12, t=40, b=12))
+    return fig
+
+
+def ap_bars(rows: pd.DataFrame, base_rate: float) -> go.Figure:
+    """rows: label, average_precision, colour. Bars annotated with the lift over the constant base rate."""
+    fig = go.Figure(go.Bar(
+        x=rows.label, y=rows.average_precision, marker=dict(color=rows.colour),
+        text=[f"AP {v:.3f}<br><b>{v / base_rate:.1f}× chance</b>" for v in rows.average_precision],
+        textposition="outside", textfont=dict(color=T.TEXT, size=13),
+        hovertemplate="<b>%{x}</b><br>average precision %{y:.3f}<extra></extra>"))
+    fig.update_yaxes(title_text="Average precision (held-out test games)", range=[0, rows.average_precision.max() * 1.35])
+    fig.update_layout(height=330, showlegend=False, bargap=0.45, margin=dict(l=12, r=12, t=20, b=12))
+    return fig

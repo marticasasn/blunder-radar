@@ -186,6 +186,31 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 .stButton > button p {{ white-space: nowrap; overflow: visible; text-overflow: clip; }}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{ white-space: normal; overflow: visible; word-break: break-word; }}
 
+/* Key findings */
+.br-q {{ display:flex; gap:.9rem; align-items:flex-start; margin:.1rem 0 .3rem 0; }}
+.br-q .n {{ background:{GREEN}; color:{TEXT}; font-weight:800; border-radius:10px; padding:.3rem .6rem; font-size:1.05rem; }}
+.br-q .q {{ color:{MUTED}; font-weight:700; font-size:.95rem; text-transform:uppercase; letter-spacing:.03em; }}
+.br-q .a {{ color:{TEXT}; font-weight:700; font-size:1.25rem; line-height:1.35; max-width:72rem; }}
+.br-mini {{ display:flex; gap:.9rem; align-items:flex-start; }}
+.br-mini .brd {{ width:58%; max-width:300px; flex:none; }}
+.br-mini .brd svg {{ width:100%; height:auto; display:block; border-radius:6px; }}
+.br-mini .mv {{ font-weight:800; font-size:1.25rem; color:{TEXT}; }}
+.br-mini .risk {{ font-weight:800; font-size:2rem; line-height:1.1; margin-top:.4rem; }}
+.br-reasons {{ margin:.25rem 0 .2rem 1.1rem; padding:0; color:{TEXT}; }}
+.br-reasons li {{ margin:.1rem 0; }}
+
+/* Positions to revisit (replay) */
+.br-rv {{ line-height:1.25; padding:.05rem 0; }}
+.br-rv .top {{ color:{TEXT}; font-weight:700; font-size:.86rem; }}
+.br-rv .why {{ color:{MUTED}; font-size:.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
+.st-key-rv_panel {{ gap:.3rem !important; }}
+.st-key-rv_panel [data-testid="stVerticalBlock"] {{ gap:.3rem !important; }}
+.st-key-rv_panel .stButton > button {{ min-height:2.1rem; padding-top:.1rem; padding-bottom:.1rem; }}
+
+/* What-if sentence (simulator) */
+.br-whatif {{ background:{PANEL}; border-left:4px solid {GREEN}; border-radius:10px; padding:.6rem .9rem; color:{TEXT};
+             font-size:1.02rem; margin:.2rem 0 .6rem 0; }}
+
 /* Slider accent */
 [data-testid="stSlider"] [role="slider"] {{ box-shadow: 0 0 0 4px rgba(129,182,76,.25); }}
 </style>

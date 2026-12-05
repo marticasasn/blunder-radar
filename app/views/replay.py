@@ -1,11 +1,14 @@
-"""Page 1 - Game replay: board, clocks, move list, risk timeline and per-move SHAP waterfall."""
+"""Game replay: board, clocks, risk card, per-move SHAP waterfall, risk timeline and the positions to revisit."""
+import pandas as pd
 import streamlit as st
 
 from blunder_radar import board as B
 from blunder_radar import charts as C
+from blunder_radar import reasons as R
 from blunder_radar import theme as T
-from blunder_radar.data import game_label, load_games, pick_demo_game, replay_game
+from blunder_radar.data import fmt_clock, game_label, load_games, pick_demo_game, replay_game
 from blunder_radar.model import average_risk, explain, load_model, score_sample
+from views.nav import DEMO
 
 
 def _model_banner(model):
@@ -16,7 +19,6 @@ def _model_banner(model):
                     'are real.</div>', unsafe_allow_html=True)
 
 
-DEMO = "__demo__"
 INFO = ("Step through a real game. At every turn the radar estimates the risk that the move about to be played is a "
         "blunder (losing at least 20 points of win chance), using the position, clocks and ratings at the start of the turn. "
         "The SHAP waterfall shows which features raise (red) or lower (green) the raw score from the model baseline.")
@@ -24,6 +26,39 @@ INFO = ("Step through a real game. At every turn the radar estimates the risk th
 
 def _set_ply(v):
     st.session_state.ply = v
+
+
+def positions_to_revisit(gm, n: int = 5):
+    """Up to n plies worth reviewing: real blunders first (largest win-chance loss first), then the highest predicted risk.
+    Returns (row, reasons) pairs, reasons from the shared plain-language mapping."""
+    bl = gm[gm.target_blunder == 1].sort_values("target_drop", ascending=False)
+    rest = gm[gm.target_blunder != 1].sort_values("risk", ascending=False)
+    pick = bl.head(n)
+    pick = pick if len(pick) >= n else pd.concat([pick, rest.head(n - len(pick))])
+    if pick.empty:
+        return []
+    ex = explain(pick)
+    return [(r, R.reasons_from_row(ex.row(i))) for i, (_, r) in enumerate(pick.iterrows())]
+
+
+def _revisit_panel(gm, sans, ply):
+    items = positions_to_revisit(gm)
+    if not items:
+        st.caption("No analysed moves in this game.")
+        return
+    for r, reasons in items:
+        p = int(r.ply)
+        side = "White" if p % 2 == 1 else "Black"
+        lab = f"{(p + 1) // 2}{'.' if p % 2 == 1 else '...'} {sans[p - 1]}"
+        _, col = T.risk_band(float(r.risk))
+        tag = (f'<span style="color:{T.DANGER}">blunder, {-float(r.target_drop) * 100:+.0f} pts</span>'
+               if r.target_blunder == 1 else "high predicted risk")
+        c1, c2 = st.columns([1.25, 4], gap="small", vertical_alignment="center")
+        c1.button(lab, key=f"rv_{p}", on_click=_set_ply, args=(p,), width="stretch",
+                  type="primary" if p == ply else "secondary")
+        c2.markdown(f'<div class="br-rv"><div class="top">{side} · {fmt_clock(r.clock_start)} left · '
+                    f'<span style="color:{col}">risk {r.risk:.1%}</span> · {tag}</div>'
+                    f'<div class="why" title="{R.sentence(reasons)}">{R.sentence(reasons)}</div></div>', unsafe_allow_html=True)
 
 
 def render():
@@ -124,7 +159,7 @@ def render():
             st.markdown(B.risk_card(float(r.risk), avg_risk, int(r.target_blunder), float(r.target_drop)),
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
-            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=9, height=382, calibrated=float(r.risk),
+            st.plotly_chart(C.shap_waterfall(ex.row(0), ex.base_value, max_features=9, height=340, calibrated=float(r.risk),
                                              title="Why this risk? SHAP explanation (red raises it, green lowers it)"),
                             width="stretch", config=T.PLOTLY_CONFIG)
             st.caption("SHAP contributions are in log-odds of the raw model; the risk card shows the calibrated probability. "
@@ -133,22 +168,25 @@ def render():
             st.markdown('<div class="br-card"><h4>Not analysed</h4><span class="br-muted">This ply has no engine eval '
                         'or clock in the source data, so it was left out of the dataset (≈0.5% of plies).</span></div>',
                         unsafe_allow_html=True)
+        with st.expander("Model inputs for this turn"):
+            if have:
+                cols = [c for c in getattr(model, "features", []) if c in gm.columns]
+                st.dataframe(r[cols].astype("string").to_frame("Value"), width="stretch")
+            else:
+                st.write("No data for this ply.")
 
     st.markdown('<div class="br-section-title" role="heading" aria-level="3">Risk timeline</div>', unsafe_allow_html=True)
-    tl, ml = st.columns([8, 3], gap="medium")
+    tl, ml = st.columns([7, 4], gap="medium")
     with tl:
         st.plotly_chart(C.risk_timeline(gm, ply, avg_risk, n), width="stretch", config=T.PLOTLY_CONFIG)
     with ml:
+        t_rv, t_ml = st.tabs(["Positions to revisit", "Move list"])
+    with t_rv, st.container(key="rv_panel"):
+        _revisit_panel(gm, rp.sans, ply)
+    with t_ml:
         risk_by_ply = dict(zip(gm.ply, gm.risk))
         st.markdown(B.move_list(rp.sans, risk_by_ply, set(blunder_plies), ply), unsafe_allow_html=True)
         legend = " ".join(f'<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;'
                           f'background:{c};margin:0 .25rem 0 .5rem"></span>{l}' for _, l, c in T.RISK_BANDS)
         st.markdown(f'<div class="br-small" style="margin-top:.4rem">{legend}<br><b style="color:#FF7A6B;margin-left:.5rem">??</b> actual blunder · grey = not analysed</div>',
                     unsafe_allow_html=True)
-
-    with st.expander("Model inputs for this turn"):
-        if have:
-            cols = [c for c in getattr(model, "features", []) if c in gm.columns]
-            st.dataframe(r[cols].astype("string").to_frame("Value"), width="stretch")
-        else:
-            st.write("No data for this ply.")
