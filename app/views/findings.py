@@ -142,8 +142,8 @@ def _q3():
               f"and {drivers[-1]}; across all moves, {R.GROUP_NAMES[imp_g.idxmax()]} matters most.")
     _kpis([("Model risk on these blunders", f"{lo:.1%} → {hi:.1%}",
             f"{lo / avg:.1f}× to {hi / avg:.1f}× the average move ({avg:.1%})"),
-           ("Blunders shown", f"{len(top)} of {int(gm.target_blunder.sum())}",
-            "real blunders of the demo game (≥ 20 points of win chance lost), in game order"),
+           ("Blunders under 30 s", f"{int((top.clock_start < 30).sum())} of {len(top)} under 30 s",
+            "time pressure, as in Q1"),
            ("Strongest driver overall", R.GROUP_NAMES[imp_g.idxmax()].capitalize(),
             "largest mean |SHAP| over the sample moves")])
     cols = st.columns(3, gap="medium")
