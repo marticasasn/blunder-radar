@@ -10,5 +10,5 @@ def open_in_replay(ply: int, game_choice: str = DEMO, game_id: str | None = None
     st.session_state.game_id = game_choice
     st.session_state._ply_game = game_id or game_choice
     st.session_state.ply = int(ply)
-    st.session_state.speed_filter = "All"
+    st.session_state.pop("speed_filter", None)   # back to the widget default ("All"), so the demo game is listed
     st.switch_page(PAGES["replay"])
