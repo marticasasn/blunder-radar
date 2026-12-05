@@ -11,6 +11,9 @@ revisit. Built on 150,000 rated Lichess games from September 2025 (10M moves, CC
 ## Quick start (the Streamlit app)
 
 Tested with **Python 3.13.9** on Windows 11. Run from the folder that contains this README.
+On Windows, unzip to a short path (e.g. `C:\blunder_radar`): Streamlit and its dependencies contain very long file
+paths, and pip fails with "No such file or directory" in deeply nested folders unless Windows long-path support is
+enabled.
 
 Windows (PowerShell or cmd):
 
