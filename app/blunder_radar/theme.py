@@ -196,46 +196,25 @@ section.main [data-testid="stVerticalBlock"], [data-testid="stMain"] [data-testi
 .stButton > button p {{ white-space: nowrap; overflow: visible; text-overflow: clip; }}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{ white-space: normal; overflow: visible; word-break: break-word; }}
 
-/* Game replay sizes follow the viewport height: same as before at 1080 px, smaller on laptops */
-.br-left {{ max-width: min(620px, calc(100vh - 545px)); padding-bottom:1rem; }}   /* offsets the -1rem margin of st.markdown */
-.st-key-wf_box {{ flex:none !important; height: clamp(270px, calc(100vh - 634px), 420px) !important; }}
-.st-key-tl_box {{ flex:none !important; height: clamp(222px, calc(100vh - 712px), 252px) !important; }}
-.st-key-wf_box > div, .st-key-tl_box > div {{ flex:1 1 auto !important; min-height:0;
-    height:100% !important; }}
+/* Game replay layout: the left column is exactly as wide as the board (never under 440 px of board), the right column
+   takes the rest, and the SHAP waterfall is as tall as the board so both columns end together. The page may scroll. */
+:root {{ --br-left-w: clamp(480px, 34vw, 620px); }}
+.st-key-replay_top > :is([data-testid="stLayoutWrapper"], div) > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{
+    flex:0 0 var(--br-left-w) !important; width:var(--br-left-w) !important; min-width:var(--br-left-w) !important; }}
+.st-key-replay_top > :is([data-testid="stLayoutWrapper"], div) > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child {{
+    flex:1 1 0 !important; width:auto !important; min-width:0 !important; }}
+.br-left {{ max-width:none; padding-bottom:1rem; }}   /* padding offsets the -1rem bottom margin of st.markdown */
+.st-key-wf_box {{ flex:none !important; height: calc(var(--br-left-w) - 40px) !important; }}
+.st-key-wf_box > div {{ flex:1 1 auto !important; min-height:0; height:100% !important; }}
+.st-key-wf_box [data-testid="stFullScreenFrame"], .st-key-wf_box [data-testid="stPlotlyChart"] {{ height:100% !important; }}
 .br-wftitle {{ color:{TEXT}; font-weight:700; font-size:1rem; display:flex; align-items:center; gap:.5rem; margin:.2rem 0 .45rem 0; line-height:1.3; }}
 .br-wftitle .br-info .br-tip {{ left:auto; right:-10px; top:26px; font-weight:500; }}
-.st-key-wf_box [data-testid="stFullScreenFrame"], .st-key-tl_box [data-testid="stFullScreenFrame"],
-.st-key-wf_box [data-testid="stPlotlyChart"], .st-key-tl_box [data-testid="stPlotlyChart"] {{ height:100% !important; }}
-.st-key-replay_ctl button {{ padding-left:.15rem !important; padding-right:.15rem !important; min-width:0 !important; }}
 .br-pill {{ white-space:nowrap; }}
 .br-rv .top {{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
-@media (max-width: 1450px) {{
-  .st-key-replay_ctl .stButton > button p {{ font-size:.74rem !important; }}
-  .br-rv .top, .br-rv .why {{ white-space:normal !important; overflow:visible !important; }}
-  .st-key-rv_panel [data-testid="stMarkdownContainer"], .st-key-rv_panel [data-testid="stMarkdown"] {{ margin-bottom:0 !important; height:auto !important; }}
-  .st-key-rv_panel [data-testid="stHorizontalBlock"] {{ align-items:flex-start !important; }}
-}}
-@media (max-height: 950px) {{
-  .block-container {{ padding-top:.6rem !important; padding-bottom:.1rem !important; }}
-  .st-key-rv_panel .stButton > button {{ min-height:1.75rem; padding-top:0; padding-bottom:0; }}
-  .br-section-title {{ padding-top:0; }}
-  .br-risk.compact {{ padding:.45rem .9rem; margin-bottom:.3rem; }}
-  .br-risk.compact .big {{ font-size:1.75rem; }}
-  .br-risk.compact .br-meter {{ margin:.25rem 0 .2rem 0; }}
-  .st-key-rv_panel, .st-key-rv_panel [data-testid="stVerticalBlock"] {{ gap:.15rem !important; }}
-}}
-@media (max-width: 1600px) {{
-  .st-key-replay_ctl [data-testid="stColumn"]:nth-child(5) [data-testid="stIconMaterial"] {{ display:none; }}
-  .st-key-replay_ctl .stButton > button p {{ font-size:.82rem; }}
-  .br-left .br-player {{ padding:.28rem .45rem; }}
-  .br-left .br-player .who {{ gap:.35rem; font-size:.9rem; }}
-  .br-left .br-player .br-pill {{ font-size:.7rem; padding:.12rem .45rem; }}
-  .br-left .br-clock {{ font-size:.95rem; padding:.1rem .4rem; }}
-}}
 
 .br-nextmove {{ font-size:.9rem; font-weight:600; color:{MUTED}; margin-top:.05rem; }}
 .br-nextmove b {{ color:{TEXT}; }}
-.br-boardkey {{ font-size:.75rem; color:{MUTED}; margin:.15rem 0 0 30px; line-height:1.3; }}
+.br-boardkey {{ font-size:.75rem; color:{MUTED}; margin:.15rem 0 0 30px; white-space:nowrap; }}
 .br-boardkey .sq {{ display:inline-block; width:9px; height:9px; background:#F6F669; border-radius:2px; margin-right:.3rem; }}
 .br-boardkey .ar {{ color:{WARNING}; margin-right:.2rem; }}
 

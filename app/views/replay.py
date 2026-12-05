@@ -55,7 +55,7 @@ def _revisit_panel(gm, sans, ply, boards):
         _, col = T.risk_band(float(r.risk))
         tag = (f'<span style="color:{T.DANGER}">blunder, {-float(r.target_drop) * 100:+.0f} pts</span>'
                if r.target_blunder == 1 else "high predicted risk")
-        c1, c2, c3 = st.columns([1.25, 4, 0.9], gap="small", vertical_alignment="center")
+        c1, c2, c3 = st.columns([1.1, 9, 1], gap="small", vertical_alignment="center")
         c1.button(lab, key=f"rv_{p}", on_click=_set_ply, args=(p,), width="stretch",
                   type="primary" if p == ply else "secondary")
         c2.markdown(f'<div class="br-rv"><div class="top">{side} · {fmt_clock(r.clock_start)} left · '
@@ -102,9 +102,10 @@ def render():
     n = len(rp.sans)
     row_by_ply = gm.set_index("ply")
 
-    if st.session_state.get("_ply_game") != gid:
+    if st.session_state.get("_ply_game") != gid:   # a game was just opened: start at its first position to revisit
         st.session_state._ply_game = gid
-        st.session_state.ply = 1
+        first = positions_to_revisit(gm, n=1)
+        st.session_state.ply = int(first[0][0].ply) if first else 1
     st.session_state.ply = min(max(1, st.session_state.get("ply", 1)), n)
 
     T.page_title("Game replay", INFO)
@@ -118,7 +119,7 @@ def render():
 
     flipped = st.session_state.get("flip", False)
     show_arrow = st.session_state.get("show_arrow", True)
-    left, right = st.columns([4, 9], gap="medium")
+    left, right = st.container(key="replay_top").columns([4, 9], gap="medium")   # widths set in theme.py
     with left:
         bd = rp.boards[ply - 1]
         lastmove = rp.moves[ply - 2] if ply >= 2 else None
@@ -138,11 +139,10 @@ def render():
         strips = {c: B.player_strip(c, int(game[f"{c}_elo"]), clocks[c], c == side_to_move, int(game[f"{c}_blunders"]))
                   for c in ("white", "black")}
         st.markdown('<div class="br-left">' + strips[top] + B.board_with_bar(svg, B.eval_bar(wc_white, ev_white, flipped))
-                    + strips[bottom] + '<div class="br-boardkey"><span class="sq"></span>yellow = previous move · '
-                    '<span class="ar">➜</span> arrow = move played next</div></div>', unsafe_allow_html=True)
+                    + strips[bottom] + '<div class="br-boardkey"><span class="sq"></span>yellow: previous move · '
+                    '<span class="ar">➜</span> arrow: move played next</div></div>', unsafe_allow_html=True)
 
-        ctl = st.container(key="replay_ctl")   # playback row: compact padding on small screens (theme.py)
-        b1, b2, b3, b4, b5, b6 = ctl.columns([0.85, 0.85, 0.85, 0.85, 3.1, 0.9], gap="small")
+        b1, b2, b3, b4, b5, b6 = st.columns([1, 1, 1, 1, 2.6, 0.9], gap="small")
         b1.button("⏮", on_click=_set_ply, args=(1,), width="stretch", help="First move")
         b2.button("◀", on_click=_set_ply, args=(max(1, ply - 1),), width="stretch", help="Previous move")
         b3.button("▶", on_click=_set_ply, args=(min(n, ply + 1),), width="stretch", help="Next move", type="primary")
@@ -168,7 +168,7 @@ def render():
                         unsafe_allow_html=True)
             ex = explain(gm[gm.ply == ply])
             wf = C.shap_waterfall(ex.row(0), ex.base_value, max_features=9, calibrated=float(r.risk))
-            wf.update_layout(height=None)   # the height follows the viewport: .st-key-wf_box in theme.py
+            wf.update_layout(height=None)   # as tall as the board: .st-key-wf_box in theme.py
             st.markdown(f'<div class="br-wftitle">Why this risk? SHAP explanation (red raises it, green lowers it)'
                         f'<span class="br-info">i<span class="br-tip">{WF_NOTE}</span></span></div>',
                         unsafe_allow_html=True)
@@ -180,14 +180,8 @@ def render():
                         unsafe_allow_html=True)
 
     st.markdown('<div class="br-section-title" role="heading" aria-level="3">Risk timeline</div>', unsafe_allow_html=True)
-    tl, ml = st.columns([7, 4], gap="medium")
-    with tl:
-        tlf = C.risk_timeline(gm, ply, avg_risk, n)
-        tlf.update_layout(height=None)   # the height follows the viewport: .st-key-tl_box in theme.py
-        with st.container(key="tl_box"):
-            st.plotly_chart(tlf, width="stretch", height="stretch", config=T.PLOTLY_CONFIG)
-    with ml:
-        t_rv, t_ml, t_in = st.tabs(["Positions to revisit", "Move list", "Model inputs"])
+    st.plotly_chart(C.risk_timeline(gm, ply, avg_risk, n), width="stretch", config=T.PLOTLY_CONFIG)
+    t_rv, t_ml, t_in = st.tabs(["Positions to revisit", "Move list", "Model inputs"])
     with t_rv, st.container(key="rv_panel"):
         _revisit_panel(gm, rp.sans, ply, rp.boards)
     with t_ml:
