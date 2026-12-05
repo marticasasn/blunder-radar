@@ -1,5 +1,8 @@
 # Tableau extracts
 
+The Tableau story is `blunder_radar_story.twbx` (packaged workbook: it embeds its data and opens in Tableau Desktop or
+Tableau Public). The CSV files it was built from are in this folder.
+
 All aggregated files share: `count` (moves), `blunders` (moves with target_blunder = 1), `rate` = blunders / count,
 `ci_low` / `ci_high` = 95% Wilson confidence interval of the rate. Data: 150,000 rated blitz/rapid Lichess games from
 September 2025 (10,021,422 moves). Regenerate with `python src/make_tableau.py`.
@@ -8,7 +11,7 @@ September 2025 (10,021,422 moves). Regenerate with `python src/make_tableau.py`.
 |---|---|
 | `by_clock_bucket.csv` | `clock_bucket`: <10s, 10-30s, 30-60s, 1-2min, 2-5min, >5min (mover's clock at start of turn) |
 | `by_rating_band.csv` | `rating_band`: 200-point bands of the mover's rating (<600 ... 2800+) |
-| `by_phase.csv` | `phase`: opening / middlegame / endgame (material rule in the main README) |
+| `by_phase.csv` | `phase`: opening / middlegame / endgame (material rule in `reports/DATA_PIPELINE.md`) |
 | `by_speed.csv` | `speed`: blitz / rapid |
 | `by_clock_bucket_speed.csv` | `clock_bucket` x `speed` |
 | `coverage_by_speed.csv` | `speed`, `games`, `with_eval`, `with_clk`, `with_both`, `eval_pct`, `clk_pct`, `both_pct` (all rated games scanned, before filtering) |

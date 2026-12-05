@@ -4,7 +4,7 @@ Run from the repo root:
 
 ```bash
 python -m venv .venv
-.venv/Scripts/activate            # Windows (source .venv/bin/activate on Linux/macOS)
+.venv\Scripts\activate            # Windows (source .venv/bin/activate on macOS/Linux)
 pip install -r requirements.txt -r app/requirements-app.txt
 streamlit run app/streamlit_app.py
 ```
@@ -15,8 +15,9 @@ Theme: `.streamlit/config.toml` (palette) + `app/blunder_radar/theme.py` (custom
 
 1. **Key findings** (`views/findings.py`, landing page): the three business questions, each with a one-sentence answer,
    KPIs and an interactive chart, all read from `tableau/clock_by_phase.csv`, `tableau/by_rating_band.csv`,
-   `tableau/by_phase.csv`, `tableau/clock_effect_by_phase.csv` and `reports/model_metrics.json`. Q3 shows the 3 riskiest
-   turns of the demo game with their top SHAP reasons and a button that opens each one in Game replay.
+   `tableau/by_phase.csv`, `tableau/clock_effect_by_phase.csv` and `reports/model_metrics.json`. Q3 shows the real
+   blunders of the demo game (up to 3, in game order) with their model risk, top SHAP reasons and a button that opens
+   each one in Game replay.
 2. **Game replay** (`views/replay.py`): one of the 336 bundled games in `data/processed/sample_games.parquet`.
    It shows the board, clocks, eval bar, a risk timeline with the real blunders, the SHAP waterfall of the current move,
    and a "Positions to revisit" tab (real blunders first, then the highest predicted risk, with plain-language reasons).
