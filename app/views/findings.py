@@ -104,13 +104,23 @@ def _q2():
                "it equals the blunder rate. Details in About the model.")
 
 
+def _move_label(ply: int, sans) -> str:
+    return f"{(ply + 1) // 2}{'.' if ply % 2 == 1 else '...'} {sans[ply - 1]}"
+
+
+def _clock(sec: float) -> str:
+    return f"{sec:.0f} s" if sec < 60 else fmt_clock(sec)
+
+
 def _q3():
     moves, games = load_games()
     gid = pick_demo_game()
     game = games.set_index("game_id").loc[gid]
     rp = replay_game(game.uci_moves)
     gm = moves[moves.game_id == gid].assign(risk=score_sample().loc[lambda d: d.game_id == gid, "risk"].to_numpy())
-    top = gm.sort_values("risk", ascending=False).head(3).sort_values("ply")
+    top = gm[gm.target_blunder == 1].sort_values("ply").head(3)   # the demo game's real blunders, in game order
+    if top.empty:   # fallback demo without blunders: show its riskiest turns
+        top = gm.sort_values("risk", ascending=False).head(3).sort_values("ply")
     ex = explain(top)
     avg = average_risk()
     picked = [(r, R.reasons_from_row(ex.row(i))) for i, (_, r) in enumerate(top.iterrows())]
@@ -122,34 +132,47 @@ def _q3():
     drivers = [R.GROUP_NAMES.get(g, g) for g, _ in sorted(totals.items(), key=lambda kv: -kv[1])[:3]]
     imp = global_importance()
     imp_g = imp.assign(group=imp.feature.map(lambda f: R.GROUP_OF.get(f, f))).groupby("group").mean_abs_shap.sum()
-    n_real = int(top.target_blunder.sum())
+    lo, hi = float(top.risk.min()), float(top.risk.max())
+    n_bl = int(top.target_blunder.sum())
+    what = f"{n_bl} real blunder{'s' if n_bl != 1 else ''}" if n_bl == len(top) else f"{len(top)} riskiest turns"
 
     _question(3, "Which features make a specific position risky?",
-              f"Each position gets its own explanation. In the demo game the three riskiest turns are driven mostly by "
-              f"{drivers[0]}, {drivers[1]} and {drivers[2]}; across all moves, {R.GROUP_NAMES[imp_g.idxmax()]} matters most.")
-    _kpis([("Riskiest turn in the demo game", f"{top.risk.max():.1%}", f"{top.risk.max() / avg:.1f}× the average move ({avg:.1%})"),
-           ("Real blunders among these 3", f"{n_real} of 3", "moves that lost ≥ 20 points of win chance"),
+              f"Each position gets its own explanation. On the demo game's {what} the model gave {lo:.1%} to {hi:.1%} "
+              f"risk ({lo / avg:.1f}× to {hi / avg:.1f}× the average move), driven mostly by {', '.join(drivers[:-1])} "
+              f"and {drivers[-1]}; across all moves, {R.GROUP_NAMES[imp_g.idxmax()]} matters most.")
+    _kpis([("Model risk on these blunders", f"{lo:.1%} → {hi:.1%}",
+            f"{lo / avg:.1f}× to {hi / avg:.1f}× the average move ({avg:.1%})"),
+           ("Blunders shown", f"{len(top)} of {int(gm.target_blunder.sum())}",
+            "real blunders of the demo game (≥ 20 points of win chance lost), in game order"),
            ("Strongest driver overall", R.GROUP_NAMES[imp_g.idxmax()].capitalize(),
             "largest mean |SHAP| over the sample moves")])
     cols = st.columns(3, gap="medium")
     for col, (r, reasons) in zip(cols, picked):
         ply = int(r.ply)
         side = "white" if ply % 2 == 1 else "black"
-        label = f"{(ply + 1) // 2}{'.' if side == 'white' else '...'} {rp.sans[ply - 1]}"
+        label = _move_label(ply, rp.sans)
         band, colour = T.risk_band(float(r.risk))
         svg = B.board_svg(rp.boards[ply - 1], rp.moves[ply - 2] if ply >= 2 else None, rp.moves[ply - 1],
                           bool(r.target_blunder), flipped=(side == "black"), size=300)
         items = "".join(f"<li>{p}</li>" for p, _ in reasons) or "<li>no feature raises the risk</li>"
+        change = -float(r.target_drop) * 100
+        outcome = T.pill(f"win chance {change:+.0f} pts" + (", BLUNDER" if r.target_blunder == 1 else ""),
+                         "danger" if r.target_blunder == 1 else "green")
         with col, st.container(border=True):
             st.markdown(
                 f'<div class="br-mini"><div class="brd">{svg}</div><div class="info">'
-                f'<div class="mv">{label}</div><div class="br-small">{side.title()} to move · clock {fmt_clock(r.clock_start)}</div>'
-                f'<div class="risk" style="color:{colour}">{r.risk:.1%}</div><div class="br-small">{band} risk</div>'
-                f'<div style="margin:.35rem 0">{B.actual_chip(int(r.target_blunder), float(r.target_drop))}</div>'
+                f'<div class="mv">{label}</div><div class="br-small">{side.title()} to move · {_clock(r.clock_start)} left</div>'
+                f'<div class="risk" style="color:{colour}">{r.risk:.1%}</div><div class="br-small">{band} risk (calibrated)</div>'
+                f'<div style="margin:.35rem 0">{outcome}</div>'
                 f'</div></div><div class="br-small" style="margin-top:.5rem">WHY: TOP 3 REASONS (SHAP)</div>'
                 f'<ul class="br-reasons">{items}</ul>', unsafe_allow_html=True)
             if st.button("Open in Game replay", key=f"kf_open_{ply}", icon=":material/replay:", width="stretch"):
                 open_in_replay(ply, DEMO, gid)
+    peak = gm.loc[gm.risk.idxmax()]
+    if int(peak.target_blunder) != 1:
+        st.markdown(f'<div class="br-small" style="margin:.3rem 0 .6rem 0">The highest-risk turn of this game '
+                    f'({peak.risk:.1%}, move {_move_label(int(peak.ply), rp.sans)}) did not become a blunder: the score is '
+                    f'a probability, not a prediction.</div>', unsafe_allow_html=True)
     st.caption(f"Demo game: {game.speed} {game.time_control}, White {game.white_elo} vs Black {game.black_elo}, the same "
                "game the replay opens with. Reasons are the feature groups with the largest positive SHAP values, in words.")
 

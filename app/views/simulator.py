@@ -152,6 +152,8 @@ def render():
     with right:
         st.markdown(f'<div class="br-whatif">{_what_if(s, risk)}<br><span class="br-small">Main reasons: '
                     f'{R.sentence(R.reasons_from_row(ex.row(0)))}</span></div>', unsafe_allow_html=True)
+        st.caption("Only the clock changes here; everything else stays fixed. In the raw data, low-clock moves also tend "
+                   "to come in later, sharper positions, so the observed gap (Key findings, Q1) is larger.")
         g1, g2 = st.columns([3, 2])
         with g1:
             st.plotly_chart(C.risk_gauge(risk, base_rate), width="stretch", config=T.PLOTLY_CONFIG)
