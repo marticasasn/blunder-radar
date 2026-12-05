@@ -23,6 +23,16 @@ FONT = "'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif"
 RISK_BANDS = [(0.03, "Low", GREEN), (0.06, "Moderate", WARNING), (0.12, "High", "#F48A35"), (1.01, "Very high", DANGER)]
 
 
+def fmt_risk(p: float) -> str:
+    """Risk as a percentage; never prints 0.0%."""
+    return "<0.1%" if float(p) < 0.001 else f"{float(p):.1%}"
+
+
+def fmt_mult(x: float) -> str:
+    """Multiple of a reference (e.g. the average move); never prints 0.0×."""
+    return "<0.1×" if float(x) < 0.1 else f"{float(x):.1f}×"
+
+
 def risk_band(p: float):
     for hi, label, colour in RISK_BANDS:
         if p < hi:

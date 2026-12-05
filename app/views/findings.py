@@ -13,6 +13,7 @@ from blunder_radar.model import average_risk, explain, global_importance, score_
 from views.nav import DEMO, open_in_replay
 
 TABLEAU = ROOT / "tableau"
+MIN_CELL = 2000   # clock x phase cells with fewer moves are hidden, as in the report (Figure 2)
 SUBSETS = {"All positions": "all", "Balanced (win chance 20-80%)": "balanced_0.2_0.8"}
 
 
@@ -63,7 +64,8 @@ def _q1():
     with c1:
         sub = st.segmented_control("Positions", list(SUBSETS), default="All positions", key="kf_subset",
                                    label_visibility="collapsed")
-        st.plotly_chart(C.clock_by_phase(cp[cp.subset == SUBSETS[sub or "All positions"]]), width="stretch",
+        cells = cp[(cp.subset == SUBSETS[sub or "All positions"]) & (cp["count"] >= MIN_CELL)]
+        st.plotly_chart(C.clock_by_phase(cells), width="stretch",
                         config=T.PLOTLY_CONFIG)
     with c2:
         st.markdown('<div class="br-small" style="padding:.45rem 0 .55rem">Blunder rate by rating band (all moves)</div>',
@@ -71,7 +73,7 @@ def _q1():
         st.plotly_chart(C.rating_curve(rb), width="stretch", config=T.PLOTLY_CONFIG)
     n = int(cp[cp.subset == "all"]["count"].sum())
     st.caption(f"{n / 1e6:.1f}M analysed blitz and rapid moves (Lichess, Sep 2025). Error bars: 95% intervals "
-               "(bootstrap over games for the clock chart, Wilson for ratings). A blunder loses ≥ 20 points of win chance. "
+               f"(bootstrap over games for the clock chart, Wilson for ratings); cells with < {MIN_CELL:,} moves hidden. A blunder loses ≥ 20 points of win chance. "
                "These are associations, not causal effects.")
 
 
@@ -81,7 +83,7 @@ def _q2():
     ap_a = float(mm["models"]["a_rating_clock_timecontrol"]["lightgbm_calibrated"]["average_precision"])
     ap_b = float(mm["models"]["b_plus_board_eval"]["lightgbm_calibrated"]["average_precision"])
     _question(2, "Do board features improve the estimate beyond rating, clock and time control?",
-              f"Yes. The position-aware model is about {ap_b / base:.0f}× better than chance at ranking blunders, "
+              f"Yes. The position-aware model is about {ap_b / base:.1f}× better than chance at ranking blunders, "
               f"while rating, clock and time control alone barely beat chance ({ap_a / base:.1f}×).")
     c1, c2 = st.columns([5, 7], gap="medium")
     with c1:
@@ -137,11 +139,11 @@ def _q3():
     what = f"{n_bl} real blunder{'s' if n_bl != 1 else ''}" if n_bl == len(top) else f"{len(top)} riskiest turns"
 
     _question(3, "Which features make a specific position risky?",
-              f"Each position gets its own explanation. On the demo game's {what} the model gave {lo:.1%} to {hi:.1%} "
-              f"risk ({lo / avg:.1f}× to {hi / avg:.1f}× the average move), driven mostly by {', '.join(drivers[:-1])} "
+              f"Each position gets its own explanation. On the demo game's {what} the model gave {T.fmt_risk(lo)} to {T.fmt_risk(hi)} "
+              f"risk ({T.fmt_mult(lo / avg)} to {T.fmt_mult(hi / avg)} the average move), driven mostly by {', '.join(drivers[:-1])} "
               f"and {drivers[-1]}; across all moves, {R.GROUP_NAMES[imp_g.idxmax()]} matters most.")
-    _kpis([("Model risk on these blunders", f"{lo:.1%} → {hi:.1%}",
-            f"{lo / avg:.1f}× to {hi / avg:.1f}× the average move ({avg:.1%})"),
+    _kpis([("Model risk on these blunders", f"{T.fmt_risk(lo)} → {T.fmt_risk(hi)}",
+            f"{T.fmt_mult(lo / avg)} to {T.fmt_mult(hi / avg)} the average move ({avg:.1%})"),
            ("Blunders under 30 s", f"{int((top.clock_start < 30).sum())} of {len(top)} under 30 s",
             "time pressure, as in Q1"),
            ("Strongest driver overall", R.GROUP_NAMES[imp_g.idxmax()].capitalize(),
@@ -162,7 +164,7 @@ def _q3():
             st.markdown(
                 f'<div class="br-mini"><div class="brd">{svg}</div><div class="info">'
                 f'<div class="mv">{label}</div><div class="br-small">{side.title()} to move · {_clock(r.clock_start)} left</div>'
-                f'<div class="risk" style="color:{colour}">{r.risk:.1%}</div><div class="br-small">{band} risk (calibrated)</div>'
+                f'<div class="risk" style="color:{colour}">{T.fmt_risk(r.risk)}</div><div class="br-small">{band} risk (calibrated)</div>'
                 f'<div style="margin:.35rem 0">{outcome}</div>'
                 f'</div></div><div class="br-small" style="margin-top:.5rem">WHY: TOP 3 REASONS (SHAP)</div>'
                 f'<ul class="br-reasons">{items}</ul>', unsafe_allow_html=True)
@@ -170,8 +172,8 @@ def _q3():
                 open_in_replay(ply, DEMO, gid)
     peak = gm.loc[gm.risk.idxmax()]
     if int(peak.target_blunder) != 1:
-        st.markdown(f'<div class="br-small" style="margin:.3rem 0 .6rem 0">The highest-risk turn of this game '
-                    f'({peak.risk:.1%}, move {_move_label(int(peak.ply), rp.sans)}) did not become a blunder: the score is '
+        st.markdown(f'<div class="br-small" style="margin:.3rem 0 1rem 0">The highest-risk turn of this game '
+                    f'({T.fmt_risk(peak.risk)}, move {_move_label(int(peak.ply), rp.sans)}) did not become a blunder: the score is '
                     f'a probability, not a prediction.</div>', unsafe_allow_html=True)
     st.caption(f"Demo game: {game.speed} {game.time_control}, White {game.white_elo} vs Black {game.black_elo}, the same "
                "game the replay opens with. Reasons are the feature groups with the largest positive SHAP values, in words.")

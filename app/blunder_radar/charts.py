@@ -25,16 +25,17 @@ def risk_timeline(g_moves: pd.DataFrame, current_ply: int, base_rate: float, n_p
         fig.add_trace(go.Scatter(
             x=s.ply, y=s.risk, mode="lines+markers", name=f"{side.title()} to move",
             line=dict(color=colour, width=1.6, shape="spline", smoothing=0.4), marker=dict(size=5, symbol=sym, color=colour),
-            customdata=np.stack([s.move_label, s.clock_start], axis=-1),
-            hovertemplate="<b>%{customdata[0]}</b><br>Risk %{y:.1%}<br>Clock %{customdata[1]:.0f}s<extra></extra>",
+            customdata=np.stack([s.move_label, s.clock_start.map(lambda c: f"{c:.0f}"), s.risk.map(T.fmt_risk)], axis=-1),
+            hovertemplate="<b>%{customdata[0]}</b><br>Risk %{customdata[2]}<br>Clock %{customdata[1]}s<extra></extra>",
         ), row=1, col=1)
 
     bl = d[d.target_blunder == 1]
     fig.add_trace(go.Scatter(
         x=bl.ply, y=bl.risk, mode="markers", name="Actual blunder",
         marker=dict(size=13, color=T.DANGER, line=dict(color=T.TEXT, width=1.5), symbol="circle"),
-        customdata=np.stack([bl.move_label, bl.target_drop], axis=-1) if len(bl) else None,
-        hovertemplate="<b>%{customdata[0]}??</b><br>Risk %{y:.1%}<br>Win chance lost %{customdata[1]:.0%}<extra></extra>",
+        customdata=np.stack([bl.move_label, bl.target_drop.map(lambda v: f"{v:.0%}"), bl.risk.map(T.fmt_risk)], axis=-1)
+        if len(bl) else None,
+        hovertemplate="<b>%{customdata[0]}??</b><br>Risk %{customdata[2]}<br>Win chance lost %{customdata[1]}<extra></extra>",
     ), row=1, col=1)
     fig.add_hline(y=base_rate, line=dict(color=T.GREEN, dash="dot", width=1.2), row=1, col=1,
                   annotation_text=f"average predicted risk {base_rate:.1%}", annotation_position="top left",
@@ -109,8 +110,8 @@ def shap_waterfall(row: pd.DataFrame, base_value: float, max_features: int = 9, 
         fig.add_trace(go.Scatter(
             x=[xc], y=[end_row], mode="markers+text", marker=dict(symbol="circle-open", size=15, color=T.TEXT,
                                                                    line=dict(width=2.5)),
-            text=[f"calibrated {float(calibrated):.1%}"], textposition="middle left", textfont=dict(color=T.MUTED, size=12),
-            hovertemplate=f"Calibrated risk {float(calibrated):.2%} (risk card)<extra></extra>"))
+            text=[f"calibrated {T.fmt_risk(calibrated)}"], textposition="middle left", textfont=dict(color=T.MUTED, size=12),
+            hovertemplate=f"Calibrated risk {T.fmt_risk(calibrated)} (risk card)<extra></extra>"))
     fig.add_vline(x=final, line=dict(color=band_col, width=2))
     fig.add_vline(x=base_value, line=dict(color=T.MUTED, width=1, dash="dash"))
     fig.add_annotation(x=base_value, y=1.0, yref="paper", yanchor="bottom", showarrow=False,
@@ -140,8 +141,8 @@ def risk_gauge(risk: float, base_rate: float) -> go.Figure:
         if hi >= 0.3:
             break
     fig = go.Figure(go.Indicator(
-        mode="gauge+number+delta", value=risk * 100,
-        number=dict(suffix="%", valueformat=".1f", font=dict(size=40, color=colour, family=T.FONT)),
+        mode="gauge+number+delta", value=max(risk, 0.001) * 100,   # below 0.1% the number reads "<0.1%"
+        number=dict(prefix="<" if risk < 0.001 else "", suffix="%", valueformat=".1f", font=dict(size=40, color=colour, family=T.FONT)),
         delta=dict(reference=base_rate * 100, valueformat=".1f", suffix=" pts vs avg", position="bottom",
                    increasing=dict(color=T.DANGER), decreasing=dict(color=T.GREEN), font=dict(size=15)),
         gauge=dict(axis=dict(range=[0, 30], ticksuffix="%", tickcolor=T.MUTED, tickfont=dict(color=T.MUTED)),

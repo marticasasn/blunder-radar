@@ -65,7 +65,8 @@ def _sensitivity(feat: dict, key: str, grid, label: str, fmt: str, current) -> g
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=list(grid), y=p, mode="lines", line=dict(color=T.GREEN, width=2.5, shape="spline"),
                              fill="tozeroy", fillcolor="rgba(129,182,76,.10)",
-                             hovertemplate=f"{label} %{{x:{fmt}}}<br>risk %{{y:.1%}}<extra></extra>"))
+                             customdata=[T.fmt_risk(v) for v in p],
+                             hovertemplate=f"{label} %{{x:{fmt}}}<br>risk %{{customdata}}<extra></extra>"))
     fig.add_trace(go.Scatter(x=[current], y=[cur], mode="markers", marker=dict(size=12, color=T.risk_band(cur)[1],
                              line=dict(color=T.TEXT, width=2)), hoverinfo="skip"))
     fig.update_yaxes(tickformat=".0%", rangemode="tozero")
@@ -84,16 +85,22 @@ def _clock_words(sec: int) -> str:
     return f"{sec} s" if sec < 60 else (f"{sec // 60} min" if sec % 60 == 0 else fmt_clock(sec))
 
 
+def _change(old: float, new: float) -> str:
+    """'goes from A to B (×N)', robust to risks below 0.1% (never ×0.0 or ×nan)."""
+    if old < 0.001 and new < 0.001:
+        return "stays <b>below 0.1%</b>"
+    m = "×<0.1" if new / old < 0.1 else ("×>100" if old < 0.001 or new / old > 100 else f"×{new / old:.1f}")
+    return f"goes from <b>{T.fmt_risk(old)}</b> to <b>{T.fmt_risk(new)}</b> ({m})"
+
+
 def _what_if(s: dict, risk: float) -> str:
     """Compare the current setting with the same position at 2 minutes on the clock (both clocks, as in the inputs)."""
     clock = int(s["sim_clock"])
     if clock == REF_CLOCK:   # at the reference itself, show the time-scramble version instead
         alt = float(predict(_features({**s, "sim_clock": 10}))[0])
-        return (f"<b>What if:</b> with 10 s instead of 2 min your risk goes from <b>{risk:.1%}</b> to "
-                f"<b>{alt:.1%}</b> (×{alt / risk:.1f}).")
+        return f"<b>What if:</b> with 10 s instead of 2 min your risk {_change(risk, alt)}."
     ref = float(predict(_features({**s, "sim_clock": REF_CLOCK}))[0])
-    return (f"<b>What if:</b> with {_clock_words(clock)} instead of 2 min your risk goes from <b>{ref:.1%}</b> to "
-            f"<b>{risk:.1%}</b> (×{risk / ref:.1f}).")
+    return f"<b>What if:</b> with {_clock_words(clock)} instead of 2 min your risk {_change(ref, risk)}."
 
 
 def render():
@@ -103,8 +110,9 @@ def render():
     for k, v in DEFAULTS.items():
         st.session_state.setdefault(k, v)
 
-    T.hero("Risk simulator", "Build a situation at the start of a turn and see how the radar reacts. Every input is "
-           "something the player can see before moving: rating, clock, time control, phase, material and the engine eval.")
+    T.hero("Risk simulator", "Build a situation at the start of a turn and see how the radar reacts. Every input is known before the "
+           "move is played: rating, clock, time control, phase, material and the engine evaluation of the position. "
+           "It is a post-game review tool: the player does not see the engine eval during the game.")
     live = getattr(model, "fallback", model)   # the simulator needs a live model (stored scores only cover the sample)
     if getattr(live, "is_mock", False):
         st.markdown('<div class="br-banner"><b>Preview model.</b> The simulator uses the placeholder additive model. '
@@ -161,7 +169,7 @@ def render():
             label, colour = T.risk_band(risk)
             odds = risk / base_rate
             st.markdown(
-                T.kpi("Compared with an average move", f"{odds:.1f}×", f"average predicted risk over the sample moves: {base_rate:.1%}")
+                T.kpi("Compared with an average move", T.fmt_mult(odds), f"average predicted risk over the sample moves: {base_rate:.1%}")
                 + "<div style='height:.7rem'></div>"
                 + T.kpi("Expected blunders", f"{risk * 40:.1f}", "if every one of 40 moves looked like this one")
                 + "<div style='height:.7rem'></div>"

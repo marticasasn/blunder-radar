@@ -57,7 +57,7 @@ def _revisit_panel(gm, sans, ply):
         c1.button(lab, key=f"rv_{p}", on_click=_set_ply, args=(p,), width="stretch",
                   type="primary" if p == ply else "secondary")
         c2.markdown(f'<div class="br-rv"><div class="top">{side} · {fmt_clock(r.clock_start)} left · '
-                    f'<span style="color:{col}">risk {r.risk:.1%}</span> · {tag}</div>'
+                    f'<span style="color:{col}">risk {T.fmt_risk(r.risk)}</span> · {tag}</div>'
                     f'<div class="why" title="{R.sentence(reasons)}">{R.sentence(reasons)}</div></div>', unsafe_allow_html=True)
 
 

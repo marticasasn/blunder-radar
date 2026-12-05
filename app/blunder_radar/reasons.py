@@ -61,11 +61,11 @@ def phrase(group: str, v: Mapping) -> str:
     g = lambda k: v.get(k) if hasattr(v, "get") else None  # noqa: E731
     if group == "clock":
         c, ratio = _num(g("clock_start")), _num(g("clock_ratio"))
-        if c < 60:
+        if c < 60:   # only phrased as time pressure under a minute
             return f"only {c:.0f} s left on your clock"
-        if not math.isnan(ratio) and ratio < 0.25:
-            return f"only {ratio:.0%} of your base time left ({_secs(c)})"
-        return f"{_secs(c)} left on your clock"
+        if not math.isnan(ratio):
+            return f"{ratio:.0%} of the base time left"
+        return f"{_secs(c)} on the clock"
     if group == "opp_clock":
         d = _num(g("clock_diff"), 0.0)
         if d <= -5:

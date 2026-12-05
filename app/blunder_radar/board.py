@@ -78,7 +78,7 @@ def move_list(sans: list[str], risk_by_ply: dict[int, float], blunder_plies: set
                 body = f'<span class="na">{san}</span>'
             else:
                 _, col = T.risk_band(r)
-                dot = f'<span class="dot" style="background:{col}" title="risk {r:.1%}"></span>'
+                dot = f'<span class="dot" style="background:{col}" title="risk {T.fmt_risk(r)}"></span>'
                 body = f'<span class="bl">{san}??</span>' if ply in blunder_plies else san
             cls = "mv cur" if ply == current_ply else "mv"
             anchor = ' id="br-cur"' if ply == current_ply else ""
@@ -105,8 +105,8 @@ def risk_card(risk: float, base_rate: float, actual_blunder: int | None, drop: f
     outcome = actual_chip(actual_blunder, drop) if actual_blunder is not None and drop is not None else ""
     return (f'<div class="br-risk compact"><div class="br-small">BLUNDER RISK AT THE START OF THE TURN</div>'
             f'<div style="display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap">'
-            f'<div class="big" style="color:{colour}">{risk:.1%}</div>'
-            f'<div class="band" style="color:{colour}">{label} risk · {ratio:.1f}× the average move ({base_rate:.1%})</div></div>'
+            f'<div class="big" style="color:{colour}">{T.fmt_risk(risk)}</div>'
+            f'<div class="band" style="color:{colour}">{label} risk · {T.fmt_mult(ratio)} the average move ({base_rate:.1%})</div></div>'
             f'<div class="br-meter"><div style="width:{width:.1f}%;background:{colour}"></div></div>'
             f'<div>{outcome}</div></div>')
 
