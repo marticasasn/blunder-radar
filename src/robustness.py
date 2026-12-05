@@ -87,18 +87,38 @@ def clock_phase():
     return cp, eff
 
 
-def figs(rt, cp):
-    # fig 1: rates all vs balanced
+EVAL_ORDER = ["lost (<20%)", "worse (20-40%)", "balanced (40-60%)", "better (60-80%)", "winning (>80%)"]
+PANEL_ORDER = {"clock_bucket": CLOCK_ORDER, "phase": PHASE_ORDER, "eval_side": EVAL_ORDER}
+
+
+def rates_fig(rt):
+    """fig 1: rates all vs balanced. Each panel uses one fixed category order and both subsets are placed on it;
+    a category a subset does not have (balanced subset: lost / winning) is left empty with an "n/a" label."""
     fig, axes = plt.subplots(1, 3, figsize=(16, 5))
     for ax, dim in zip(axes, ("clock_bucket", "phase", "eval_side")):
+        order = PANEL_ORDER[dim]
+        ymax = rt[rt.dimension == dim].ci_high.max()
         for j, (sname, col) in enumerate((("all", GREEN), ("balanced_0.2_0.8", BLUE))):
-            d = rt[(rt.dimension == dim) & (rt.subset == sname)]
-            x = np.arange(len(d)) + (j - .5) * .38
-            ax.bar(x, d.rate, .36, color=col, label=sname.replace("_", " "), yerr=[d.rate - d.ci_low, d.ci_high - d.rate], ecolor=TXT, capsize=2)
-            ax.set_xticks(np.arange(len(d))); ax.set_xticklabels([s.split(" (")[0] for s in d["group"]], rotation=20)
+            d = rt[(rt.dimension == dim) & (rt.subset == sname)].set_index("group").reindex(order)
+            x = np.arange(len(order)) + (j - .5) * .38
+            ax.bar(x, d.rate.fillna(0), .36, color=col, label=sname.replace("_", " "),
+                   yerr=[(d.rate - d.ci_low).fillna(0), (d.ci_high - d.rate).fillna(0)], ecolor=TXT, capsize=2)
+            for xi, r in zip(x, d.rate):
+                if np.isnan(r):
+                    ax.text(xi, ymax * .02, "n/a", ha="center", va="bottom", fontsize=9, color=TXT, alpha=.7)
+            if dim == "eval_side" and sname == "all":
+                i = order.index("lost (<20%)")
+                ax.annotate("0%: can't drop 20 pts", (x[i], ymax * .01), xytext=(x[i] - .12, ymax * .2), ha="left",
+                            fontsize=9, color=TXT, bbox=dict(boxstyle="round,pad=.25", fc=BG, ec=GRID),
+                            arrowprops=dict(arrowstyle="-", color=TXT, lw=.8))
+        ax.set_xticks(np.arange(len(order))); ax.set_xticklabels([s.split(" (")[0] for s in order], rotation=20)
         pct(ax); ax.set_title(dim.replace("_", " ")); ax.set_ylabel("Blunder rate")
     axes[0].legend(); fig.suptitle("Blunder rates: all positions vs balanced positions (win chance 20-80%)", fontweight="bold")
     fig.tight_layout(); fig.savefig(os.path.join(FIG, "robustness_rates.png"), dpi=150); plt.close(fig)
+
+
+def figs(rt, cp):
+    rates_fig(rt)
     # fig 2: clock x phase
     fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharey=True)
     for ax, sname in zip(axes, SUBSETS):
