@@ -95,7 +95,7 @@ streamlit run app/streamlit_app.py
 ```
 
 The app opens at http://localhost:8501. On macOS, LightGBM needs OpenMP: `brew install libomp` if the import fails.
-Unit tests: `python -m pytest -q tests`. To regenerate the EDA notebook, also `pip install -r requirements-notebook.txt`.
+Unit tests: `python -m pytest -q tests`. To run the notebooks, also `pip install -r requirements-notebook.txt`.
 
 ## Repo structure
 
@@ -105,8 +105,9 @@ Unit tests: `python -m pytest -q tests`. To regenerate the EDA notebook, also `p
 | **XAI** | exact TreeSHAP: per-move waterfalls and plain-language reasons in the app (Game replay, Risk simulator, Key findings Q3), global importance on the About page; `src/explain.py` -> `reports/shap_sample.parquet` and `reports/figures/` |
 | **Streamlit** | `app/` (4 pages: Key findings, Game replay, Risk simulator, About the model), theme in `.streamlit/`; details in `app/README.md` |
 | **Tableau** | `tableau/blunder_radar_story.twbx` (packaged workbook, opens in Tableau Desktop or Tableau Public) with the CSV extracts it uses alongside it in `tableau/` (described in `tableau/README.md`) |
+| **Notebooks** | [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb) (exploratory analysis) and [`notebooks/02_model_and_shap.ipynb`](notebooks/02_model_and_shap.ipynb) (model comparison, calibration and SHAP, step by step; runs in under a minute from a fresh clone) |
 
-Other: `notebooks/01_eda.ipynb` (executed EDA), `reports/SUMMARY.md` (findings), `tests/` (unit tests).
+Other: `reports/SUMMARY.md` (findings), `tests/` (unit tests).
 
 ### What is not included, and how to rebuild it
 
