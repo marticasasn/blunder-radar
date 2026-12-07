@@ -140,7 +140,7 @@ def _q3():
 
     mult = float(top.risk.mean()) / avg
     mult_txt = f"{mult:.0f}×" if abs(mult - round(mult)) < 0.25 else f"{mult:.1f}×"
-    seen = "saw these blunders coming" if mult >= 1.5 else "gave these moves"
+    seen = "rated these blunders as riskier than usual" if mult >= 1.5 else "gave these moves"
     _question(3, "Which features make a specific position risky?",
               f"The model {seen}: it gave the demo game's {what} about {mult_txt} the average risk. "
               f"Main reasons: {', '.join(drivers[:-1])}, and {drivers[-1]}.")
@@ -178,6 +178,8 @@ def _q3():
                     open_in_replay(ply, DEMO, gid)
                 st.link_button("Analyse on Lichess ↗", B.lichess_url(rp.boards[ply - 1]), width="stretch",
                                help="Open this position on the Lichess analysis board (new tab)")
+    st.markdown('<div class="br-small" style="margin:.3rem 0 0 0">The demo game is from the training period, so it illustrates '
+                'the explanations; predictive performance is measured on later games (Q2).</div>', unsafe_allow_html=True)
     peak = gm.loc[gm.risk.idxmax()]
     if int(peak.target_blunder) != 1:
         st.markdown(f'<div class="br-small" style="margin:.3rem 0 1rem 0">The highest-risk turn of this game '

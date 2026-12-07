@@ -92,7 +92,9 @@ def render():
                               format_func=lambda i: "★ Demo game" if i == DEMO
                               else game_label(by_id.loc[i]))
         gid = demo_id if choice == DEMO else choice
-        st.caption("★ Demo: a blitz game (both players 1400-1900) picked automatically for its time-pressure blunders. All games are real rated Lichess games (Sep 2025); player names are not stored.")
+        demo_date = by_id.loc[demo_id].utc_datetime
+        st.caption(f"★ Demo: a blitz game from {demo_date.day} {demo_date:%b %Y} (training period), both players 1400-1900, "
+                   "picked automatically for its time-pressure blunders. All games are real rated Lichess games (Sep 2025); player names are not stored.")
 
     game = by_id.loc[gid]
     game["game_id"] = gid
